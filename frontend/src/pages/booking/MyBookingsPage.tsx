@@ -466,6 +466,45 @@ export const MyBookingsPage: React.FC = () => {
                 : `Cancel reservation #${cancelTarget.bookingNumber}?`}
             </p>
 
+            {/* Cancellation Policy Preview Notice */}
+            {(() => {
+              const firstItemStart = cancelTarget.items[0]?.startTime;
+              const hoursUntilStart = firstItemStart
+                ? (new Date(firstItemStart).getTime() - Date.now()) / (1000 * 60 * 60)
+                : 0;
+              const isFullRefund = hoursUntilStart >= 24;
+
+              return (
+                <div
+                  className={`p-3 rounded-lg border text-xs font-semibold ${
+                    isFullRefund
+                      ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-300'
+                      : 'bg-amber-950/60 border-amber-700/60 text-amber-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="material-symbols-outlined text-sm">
+                      {isFullRefund ? 'verified' : 'info'}
+                    </span>
+                    <span className="font-bold">
+                      {isFullRefund
+                        ? isAm ? 'ሙሉ ተቀማጭ ተመላሽ' : 'Full Deposit Refund'
+                        : isAm ? 'ተቀማጭ አይመለስም' : 'Deposit Forfeited'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] opacity-90">
+                    {isFullRefund
+                      ? isAm
+                        ? `ቀጠሮው ከ 24 ሰዓት በላይ ስለቀረው (${Math.round(hoursUntilStart)} ሰዓት) ሙሉ ተቀማጭ ተመላሽ ይሆናል።`
+                        : `Cancelled > 24h prior (${Math.round(hoursUntilStart)}h remaining). Full deposit refundable.`
+                      : isAm
+                        ? `ቀጠሮው ከ 24 ሰዓት በታች ስለቀረው (${Math.max(0, Math.round(hoursUntilStart))} ሰዓት) ተቀማጩ አይመለስም።`
+                        : `Cancelled < 24h prior (${Math.max(0, Math.round(hoursUntilStart))}h remaining). Deposit is forfeited.`}
+                  </p>
+                </div>
+              );
+            })()}
+
             <div>
               <label className="text-[11px] font-bold text-stone-300 block mb-1">
                 {isAm ? 'የስረዛ ምክንያት' : 'Cancellation Reason'}

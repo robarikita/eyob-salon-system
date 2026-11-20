@@ -1,3 +1,33 @@
+export interface ScheduleExceptionItem {
+  id: string;
+  employeeId: string;
+  branchId?: string | null;
+  date: string;
+  endDate?: string | null;
+  reason?: string | null;
+  isOff: boolean;
+  customStartTime?: string | null;
+  customEndTime?: string | null;
+  status?: string;
+  createdBy?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  employee?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    amharicName?: string | null;
+    ritualTitle?: string | null;
+    workstation?: string | null;
+    specialties?: string[];
+  };
+  branch?: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+}
+
 export interface Employee {
   id: string;
   firstName: string;
@@ -281,6 +311,41 @@ export const employeeApi = {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.message || 'Failed to delete exception');
+    }
+    return true;
+  },
+
+  async getBranchExceptions(params?: {
+    branchId?: string;
+    date?: string;
+    from?: string;
+    to?: string;
+  }): Promise<ScheduleExceptionItem[]> {
+    const query = new URLSearchParams();
+    if (params?.branchId && params.branchId !== 'all') query.append('branchId', params.branchId);
+    if (params?.date) query.append('date', params.date);
+    if (params?.from) query.append('from', params.from);
+    if (params?.to) query.append('to', params.to);
+
+    const res = await fetch(`/api/v1/employees/exceptions?${query.toString()}`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to fetch branch schedule exceptions');
+    }
+    const json = await res.json();
+    return json.data || [];
+  },
+
+  async deleteExceptionDirect(exceptionId: string): Promise<boolean> {
+    const res = await fetch(`/api/v1/employees/exceptions/${exceptionId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || 'Failed to remove schedule exception');
     }
     return true;
   },
