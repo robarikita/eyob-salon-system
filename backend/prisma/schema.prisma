@@ -102,6 +102,7 @@ model Branch {
   description      String?
   timezone         String   @default("Africa/Addis_Ababa")
   isActive         Boolean  @default(true)
+  cancellationCutoffHours Int @default(24)
   slotBufferMinutes Int     @default(10) // e.g., 10 minutes between appointments
   defaultDepositType   DepositType      @default(PERCENTAGE)
   defaultDepositValue  Decimal          @default(20) @db.Decimal(10, 2)
@@ -119,6 +120,7 @@ model Branch {
   categories       ServiceCategory[]
   governanceRequests GovernanceRequest[]
   notifications    Notification[]
+  scheduleExceptions ScheduleException[]
 
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -254,10 +256,20 @@ model ScheduleException {
   endTime         String?   // Optional: If working different hours
   customStartTime String?
   customEndTime   String?
+  status          String    @default("ACTIVE") // ACTIVE, CANCELLED
+  createdBy       String?
 
   // Relations
   employeeId      String
   employee        Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  branchId        String?
+  branch          Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([employeeId, date])
+  @@index([branchId, date])
 }
 
 model Service {
@@ -371,6 +383,10 @@ model Booking {
   notes            String?       // Customer notes & special requests
   cancellationReason String?     // Reason for cancellation or rejection
   cancelledAt      DateTime?     // Timestamp when cancelled
+  checkedInAt      DateTime?     // Timestamp when patron was checked in on the floor
+  refundDetermination String?    // FULL_REFUND, PARTIAL_REFUND, FORFEITED, CREDIT_VOUCHER, NONE
+  refundAmount     Decimal?      @db.Decimal(10, 2)
+  cancelledByRole  String?       // CUSTOMER, BRANCH_ADMIN, OWNER, SYSTEM
   
   // Relations
   customerId       String
