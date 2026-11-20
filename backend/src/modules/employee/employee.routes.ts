@@ -10,6 +10,10 @@ router.get("/", optionalAuthenticate, EmployeeController.getAllEmployees);
 // Dashboard metrics (placed before /:id to avoid param capture)
 router.get("/dashboard", authenticate, authorize("OWNER", "BRANCH_ADMIN"), EmployeeController.getDashboardMetrics);
 
+// Branch-wide schedule exceptions (placed before /:id to avoid param capture)
+router.get("/exceptions", authenticate, authorize("OWNER", "BRANCH_ADMIN", "EMPLOYEE"), EmployeeController.getBranchExceptions);
+router.delete("/exceptions/:exceptionId", authenticate, authorize("OWNER", "BRANCH_ADMIN"), EmployeeController.deleteExceptionDirect);
+
 // Administrative mutations and individual records
 router.post("/", authenticate, authorize("OWNER", "BRANCH_ADMIN"), requireBranchAccess, EmployeeController.createEmployee);
 router.get("/:id", authenticate, authorize("OWNER", "BRANCH_ADMIN", "EMPLOYEE"), EmployeeController.getEmployeeById);

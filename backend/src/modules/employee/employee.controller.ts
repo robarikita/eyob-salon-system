@@ -111,6 +111,35 @@ export class EmployeeController {
     }
   }
 
+  static async getBranchExceptions(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) throw new UnauthorizedError();
+      const { branchId, date, from, to } = req.query;
+      const exceptions = await EmployeeService.getBranchExceptions(req.user, {
+        branchId: branchId as string | undefined,
+        date: date as string | undefined,
+        from: from as string | undefined,
+        to: to as string | undefined,
+      });
+      res.status(200).json({ success: true, count: exceptions.length, data: exceptions });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async deleteExceptionDirect(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) throw new UnauthorizedError();
+      const result = await EmployeeService.deleteExceptionDirect(
+        req.params.exceptionId as string,
+        req.user
+      );
+      res.status(200).json({ success: true, data: result });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   static async createException(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) throw new UnauthorizedError();

@@ -898,10 +898,18 @@ export class EmployeeService {
 
     const isOff = data.isOff !== undefined ? data.isOff : (data.isOffDay !== undefined ? data.isOffDay : true);
 
-    return prisma.scheduleException.create({
+    const exceptionDate = new Date(targetDate);
+    const dateStr = exceptionDate.toISOString().split("T")[0];
+    const startOfException = new Date(`${dateStr}T00:00:00.000Z`);
+    const endOfException = data.endDate
+      ? new Date(`${new Date(data.endDate).toISOString().split("T")[0]}T23:59:59.999Z`)
+      : new Date(`${dateStr}T23:59:59.999Z`);
+
+    const createdException = await prisma.scheduleException.create({
       data: {
         employeeId: id,
-        date: new Date(targetDate),
+        branchId: employee.branchId,
+        date: exceptionDate,
         endDate: data.endDate ? new Date(data.endDate) : null,
         reason: data.reason || null,
         isOff,
@@ -910,8 +918,139 @@ export class EmployeeService {
         endTime: data.customEndTime || data.endTime || null,
         customStartTime: data.customStartTime || data.startTime || null,
         customEndTime: data.customEndTime || data.endTime || null,
+        status: "ACTIVE",
+        createdBy: currentUser.id,
+      },
+      include: {
+        employee: {
+          select: { id: true, firstName: true, lastName: true, title: true, ritualTitle: true, photoUrl: true, branchId: true },
+        },
       },
     });
+
+    // Check for conflicting bookings if employee is off or has reduced hours
+    const conflictingItems = await prisma.bookingItem.findMany({
+      where: {
+        employeeId: id,
+        startTime: {
+          gte: startOfException,
+          lte: endOfException,
+        },
+        booking: {
+          status: { in: ["CONFIRMED", "IN_PROGRESS", "PENDING_PAYMENT"] },
+        },
+      },
+      include: {
+        booking: {
+          select: {
+            id: true,
+            bookingNumber: true,
+            status: true,
+            customer: { select: { firstName: true, lastName: true, phone: true } },
+          },
+        },
+        service: {
+          select: { id: true, name: true },
+        },
+      },
+    });
+
+    const conflictingBookingIds = Array.from(new Set(conflictingItems.map((item) => item.bookingId)));
+
+    return {
+      ...createdException,
+      conflictingBookings: conflictingBookingIds.length,
+      conflictingBookingIds,
+      conflicts: conflictingItems.map((item) => ({
+        bookingId: item.bookingId,
+        bookingNumber: item.booking.bookingNumber,
+        serviceName: item.service?.name || item.snapshotServiceName,
+        startTime: item.startTime,
+        customerName: `${item.booking.customer?.firstName || ""} ${item.booking.customer?.lastName || ""}`.trim(),
+        customerPhone: item.booking.customer?.phone,
+      })),
+    };
+  }
+
+  /**
+   * Get all branch schedule exceptions
+   */
+  static async getBranchExceptions(
+    currentUser: CurrentUser,
+    params: { branchId?: string; date?: string; from?: string; to?: string }
+  ) {
+    let targetBranchId: string | undefined = params.branchId;
+
+    if (currentUser.role === "BRANCH_ADMIN") {
+      targetBranchId = currentUser.branchId || undefined;
+    }
+
+    const whereClause: any = {
+      status: "ACTIVE",
+    };
+
+    if (targetBranchId && targetBranchId !== "all") {
+      whereClause.OR = [
+        { branchId: targetBranchId },
+        { employee: { branchId: targetBranchId } },
+      ];
+    }
+
+    if (params.date) {
+      const dStr = params.date.split("T")[0];
+      whereClause.date = new Date(dStr);
+    } else if (params.from || params.to) {
+      whereClause.date = {};
+      if (params.from) whereClause.date.gte = new Date(params.from.split("T")[0]);
+      if (params.to) whereClause.date.lte = new Date(params.to.split("T")[0]);
+    }
+
+    const exceptions = await prisma.scheduleException.findMany({
+      where: whereClause,
+      include: {
+        employee: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            phone: true,
+            email: true,
+            photoUrl: true,
+            title: true,
+            ritualTitle: true,
+            workstation: true,
+            branchId: true,
+            branch: {
+              select: { id: true, name: true, slug: true },
+            },
+          },
+        },
+      },
+      orderBy: { date: "asc" },
+    });
+
+    return exceptions;
+  }
+
+  /**
+   * Delete an exception directly by exception ID
+   */
+  static async deleteExceptionDirect(exceptionId: string, currentUser: CurrentUser) {
+    const exception = await prisma.scheduleException.findUnique({
+      where: { id: exceptionId },
+      include: { employee: true },
+    });
+    if (!exception) {
+      throw new NotFoundError("Schedule exception not found.");
+    }
+
+    this.checkBranchAccess(currentUser, exception.branchId || exception.employee.branchId);
+
+    await prisma.scheduleException.delete({
+      where: { id: exceptionId },
+    });
+
+    return { success: true };
   }
 
   /**
