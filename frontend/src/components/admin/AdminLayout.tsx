@@ -39,7 +39,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const isServicesSectionActive = currentPath.startsWith('/admin/services');
   const isEmployeeSectionActive =
-    currentPath.startsWith('/admin/employees') && currentPath !== '/admin/employees/dashboard';
+    (currentPath.startsWith('/admin/employees') && currentPath !== '/admin/employees/dashboard') ||
+    currentPath.startsWith('/admin/exceptions');
 
   const [servicesOpen, setServicesOpen] = useState(isServicesSectionActive);
   const [employeesOpen, setEmployeesOpen] = useState(isEmployeeSectionActive);
@@ -178,6 +179,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const navItems = [
     { label: 'Overview / አጠቃላይ', path: '/admin/employees/dashboard', icon: 'dashboard' },
+    { label: 'Front Desk / መቀበያ', path: '/admin/operations', icon: 'desk' },
     { label: 'Appointments / ቀጠሮዎች', path: '/admin/appointments', icon: 'calendar_month' },
     { label: 'Clientele / ደንበኞች', path: '/admin/clientele', icon: 'group' },
     ...(hasPermission('manage_branches')
@@ -211,6 +213,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       path: '/admin/employees/schedules',
       altPath: '/admin/employees/schedule',
       icon: 'calendar_today',
+    },
+    {
+      label: 'Shift Exceptions / የፈረቃ ለውጥ',
+      path: '/admin/exceptions',
+      icon: 'event_busy',
     },
   ];
 

@@ -40,6 +40,8 @@ import StaffDashboardPage from './pages/staff/StaffDashboardPage';
 import StaffAppointmentDetailPage from './pages/staff/StaffAppointmentDetailPage';
 import StaffAvailabilityPage from './pages/staff/StaffAvailabilityPage';
 import AdminAppointmentsPage from './pages/admin/appointments/AdminAppointmentsPage';
+import ReceptionCalendarPage from './pages/admin/operations/ReceptionCalendarPage';
+import ScheduleExceptionsPage from './pages/admin/operations/ScheduleExceptionsPage';
 
 // RBAC & System Audit Pages
 import RolesManagementPage from './pages/admin/roles/RolesManagementPage';
@@ -112,6 +114,26 @@ export const App: React.FC = () => {
             <Route
               path="/admin"
               element={<Navigate to="/admin/appointments" replace />}
+            />
+            <Route
+              path="/admin/operations"
+              element={
+                <ProtectedRoute allowedRoles={['BRANCH_ADMIN', 'OWNER', 'EMPLOYEE']}>
+                  <ReceptionCalendarPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/calendar"
+              element={<Navigate to="/admin/operations" replace />}
+            />
+            <Route
+              path="/admin/exceptions"
+              element={
+                <ProtectedRoute allowedRoles={['BRANCH_ADMIN', 'OWNER']}>
+                  <ScheduleExceptionsPage />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/admin/appointments"

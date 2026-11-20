@@ -60,6 +60,10 @@ export interface BookingDTO {
   notes?: string;
   cancellationReason?: string;
   cancelledAt?: string;
+  cancelledByRole?: string;
+  checkedInAt?: string;
+  refundDetermination?: string;
+  refundAmount?: number;
   createdAt: string;
   items: BookingItemDTO[];
   branch: {
@@ -242,17 +246,78 @@ export const bookingApi = {
   },
 
   /**
-   * Cancel an appointment
+   * Cancel an appointment (Customer or Staff/Admin)
    */
-  async cancelBooking(id: string, reason?: string): Promise<BookingDTO> {
+  async cancelBooking(
+    id: string,
+    payload?: string | { reason?: string; refundDetermination?: string; refundAmount?: number }
+  ): Promise<BookingDTO> {
+    const body = typeof payload === 'string' ? { reason: payload } : payload || {};
     const res = await fetch(`${API_BASE}/bookings/${id}/cancel`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const errorJson = await res.json().catch(() => null);
+      throw new Error(errorJson?.message || `Cancel failed (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.booking;
+  },
+
+  /**
+   * Front-Desk Check-In: CONFIRMED -> IN_PROGRESS
+   */
+  async checkIn(id: string): Promise<BookingDTO> {
+    const res = await fetch(`${API_BASE}/bookings/${id}/check-in`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) {
+      const errorJson = await res.json().catch(() => null);
+      throw new Error(errorJson?.message || `Check-in failed (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.booking;
+  },
+
+  /**
+   * Front-Desk No-Show: CONFIRMED -> NO_SHOW
+   */
+  async noShow(id: string, reason?: string): Promise<BookingDTO> {
+    const res = await fetch(`${API_BASE}/bookings/${id}/no-show`, {
       method: 'PATCH',
       headers: getAuthHeaders(),
       body: JSON.stringify({ reason }),
     });
     if (!res.ok) {
       const errorJson = await res.json().catch(() => null);
-      throw new Error(errorJson?.message || `Cancel failed (HTTP ${res.status})`);
+      throw new Error(errorJson?.message || `No-show mark failed (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.booking;
+  },
+
+  /**
+   * Front-Desk Specialist Reassignment
+   */
+  async reassignSpecialist(
+    id: string,
+    data: {
+      bookingItemId?: string;
+      newEmployeeId: string;
+      newStartTime?: string;
+    }
+  ): Promise<BookingDTO> {
+    const res = await fetch(`${API_BASE}/bookings/${id}/reassign`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const errorJson = await res.json().catch(() => null);
+      throw new Error(errorJson?.message || `Reassignment failed (HTTP ${res.status})`);
     }
     const json = await res.json();
     return json.data.booking;
