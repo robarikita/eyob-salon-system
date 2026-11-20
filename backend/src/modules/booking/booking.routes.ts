@@ -51,6 +51,27 @@ customerBookingRouter.patch(
 );
 
 customerBookingRouter.patch(
+  "/:id/check-in",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN", "EMPLOYEE"),
+  BookingController.checkIn
+);
+
+customerBookingRouter.patch(
+  "/:id/no-show",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN", "EMPLOYEE"),
+  BookingController.noShow
+);
+
+customerBookingRouter.patch(
+  "/:id/reassign",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN"),
+  BookingController.reassignSpecialist
+);
+
+customerBookingRouter.patch(
   "/:id/reschedule",
   authenticate,
   BookingController.rescheduleBooking

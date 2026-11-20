@@ -433,7 +433,7 @@ export class BookingService {
     bookingId: string,
     targetStatus: string,
     currentUser: CurrentUser,
-    reason?: string
+    reasonOrOptions?: string | { reason?: string; cancellationReason?: string; refundDetermination?: string; refundAmount?: number }
   ) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
@@ -510,19 +510,77 @@ export class BookingService {
       }
     }
 
-    // 4. Require Reason on Cancellation
+    // 4. Update data calculation
     const updateData: any = {
       status: targetStatus as BookingStatus,
     };
 
     if (targetStatus === "CANCELLED") {
-      if (!reason || reason.trim().length < 3) {
+      const reasonStr = typeof reasonOrOptions === "string" ? reasonOrOptions : (reasonOrOptions?.reason || reasonOrOptions?.cancellationReason);
+      if (!reasonStr || reasonStr.trim().length < 3) {
         throw new BadRequestError(
           "Cancellation reason is required (minimum 3 characters) / የስረዛ ምክንያት ያስፈልጋል"
         );
       }
-      updateData.cancellationReason = reason.trim();
+
+      if (currentStatus === "COMPLETED" || currentStatus === "CANCELLED" || currentStatus === "NO_SHOW" || currentStatus === "EXPIRED") {
+        throw new BadRequestError(`Cannot cancel appointment in terminal status '${currentStatus}'`);
+      }
+
+      // Calculate time horizon until appointment start
+      const itemTimes = booking.items.map((it) => new Date(it.startTime).getTime());
+      const earliestStartMs = itemTimes.length > 0 ? Math.min(...itemTimes) : new Date(booking.createdAt).getTime();
+      const nowMs = Date.now();
+      const hoursUntilStart = (earliestStartMs - nowMs) / (1000 * 60 * 60);
+
+      const cutoffHours = (booking.branch as any)?.cancellationCutoffHours ?? 24;
+      const depositTotal = Number(booking.depositPaid || booking.depositAmount || 0);
+
+      let refundDetermination = "NONE";
+      let refundAmount = 0;
+
+      const explicitDetermination = typeof reasonOrOptions === "object" ? reasonOrOptions?.refundDetermination : undefined;
+      const explicitRefundAmount = typeof reasonOrOptions === "object" ? reasonOrOptions?.refundAmount : undefined;
+
+      if (currentUser.role === "CUSTOMER") {
+        if (hoursUntilStart >= cutoffHours) {
+          refundDetermination = "FULL_REFUND";
+          refundAmount = depositTotal;
+        } else {
+          refundDetermination = "FORFEITED";
+          refundAmount = 0;
+        }
+      } else if (currentUser.role === "BRANCH_ADMIN" || currentUser.role === "OWNER") {
+        if (explicitDetermination) {
+          refundDetermination = explicitDetermination;
+          if (refundDetermination === "FULL_REFUND" || refundDetermination === "CREDIT_VOUCHER") {
+            refundAmount = depositTotal;
+          } else if (refundDetermination === "PARTIAL_REFUND") {
+            refundAmount = explicitRefundAmount !== undefined ? Math.min(Number(explicitRefundAmount), depositTotal) : Math.round(depositTotal / 2);
+          } else {
+            refundAmount = 0;
+          }
+        } else {
+          refundDetermination = hoursUntilStart >= cutoffHours ? "FULL_REFUND" : "FORFEITED";
+          refundAmount = hoursUntilStart >= cutoffHours ? depositTotal : 0;
+        }
+      } else {
+        refundDetermination = hoursUntilStart >= cutoffHours ? "FULL_REFUND" : "FORFEITED";
+        refundAmount = hoursUntilStart >= cutoffHours ? depositTotal : 0;
+      }
+
+      updateData.cancellationReason = reasonStr.trim();
       updateData.cancelledAt = new Date();
+      updateData.cancelledByRole = currentUser.role;
+      updateData.refundDetermination = refundDetermination;
+      updateData.refundAmount = refundAmount;
+    } else if (targetStatus === "NO_SHOW") {
+      updateData.refundDetermination = "FORFEITED";
+      updateData.refundAmount = 0;
+    } else if (targetStatus === "IN_PROGRESS") {
+      if (!booking.checkedInAt) {
+        updateData.checkedInAt = new Date();
+      }
     } else if (targetStatus === "COMPLETED") {
       updateData.balanceDue = 0;
       updateData.paymentStatus = "PAID";
@@ -557,10 +615,20 @@ export class BookingService {
       } else if (targetStatus === "CANCELLED") {
         await NotificationService.notifyBranchAdmins(booking.branchId, {
           title: "Appointment Cancelled / ቀጠሮ ተሰርዟል",
-          message: `Booking ${booking.bookingNumber} was cancelled. Reason: ${updateData.cancellationReason}`,
+          message: `Booking ${booking.bookingNumber} was cancelled by ${currentUser.role}. Reason: ${updateData.cancellationReason}. Refund: ${updateData.refundDetermination}.`,
           type: "APPOINTMENT_CANCELLED",
           link: `/admin/appointments`,
         });
+        if (currentUser.role !== "CUSTOMER" && booking.customerId) {
+          await NotificationService.createNotification({
+            userId: booking.customerId,
+            branchId: booking.branchId,
+            title: "Appointment Cancelled / ቀጠሮ ተሰርዟል",
+            message: `Booking ${booking.bookingNumber} was cancelled. Refund status: ${updateData.refundDetermination}.`,
+            type: "APPOINTMENT_CANCELLED",
+            link: "/my-bookings",
+          });
+        }
         for (const item of booking.items) {
           if (item.employee?.userId) {
             await NotificationService.createNotification({
@@ -584,8 +652,278 @@ export class BookingService {
   /**
    * Cancel an appointment
    */
-  static async cancelBooking(id: string, reason: string | undefined, currentUser: CurrentUser) {
-    return await this.transitionBookingStatus(id, "CANCELLED", currentUser, reason);
+  static async cancelBooking(
+    id: string,
+    reasonOrOptions: string | { reason?: string; cancellationReason?: string; refundDetermination?: string; refundAmount?: number } | undefined,
+    currentUser: CurrentUser
+  ) {
+    return await this.transitionBookingStatus(id, "CANCELLED", currentUser, reasonOrOptions);
+  }
+
+  /**
+   * Front-desk check-in
+   */
+  static async checkIn(bookingId: string, currentUser: CurrentUser) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { branch: true },
+    });
+    if (!booking) {
+      throw new NotFoundError("Appointment booking not found / ቀጠሮው አልተገኘም");
+    }
+    if (currentUser.role === "BRANCH_ADMIN" && currentUser.branchId && booking.branchId !== currentUser.branchId) {
+      throw new ForbiddenError("Forbidden: branch access denied");
+    }
+    if (booking.status !== "CONFIRMED" && booking.status !== "PENDING_PAYMENT") {
+      throw new BadRequestError(`Cannot check in appointment in status '${booking.status}' / በዚሁ ሁኔታ ውስጥ ያለ ቀጠሮ መግባት አይቻልም`);
+    }
+
+    return await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: "IN_PROGRESS",
+        checkedInAt: new Date(),
+      },
+      include: {
+        items: {
+          include: { employee: true, service: true },
+        },
+        branch: true,
+        customer: true,
+      },
+    });
+  }
+
+  /**
+   * Front-desk no-show
+   */
+  static async noShow(bookingId: string, currentUser: CurrentUser) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: { branch: true },
+    });
+    if (!booking) {
+      throw new NotFoundError("Appointment booking not found / ቀጠሮው አልተገኘም");
+    }
+    if (currentUser.role === "BRANCH_ADMIN" && currentUser.branchId && booking.branchId !== currentUser.branchId) {
+      throw new ForbiddenError("Forbidden: branch access denied");
+    }
+    if (booking.status !== "CONFIRMED" && booking.status !== "PENDING_PAYMENT") {
+      throw new BadRequestError(`Cannot mark appointment in status '${booking.status}' as no-show`);
+    }
+
+    return await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        status: "NO_SHOW",
+        refundDetermination: "FORFEITED",
+        refundAmount: 0,
+      },
+      include: {
+        items: {
+          include: { employee: true, service: true },
+        },
+        branch: true,
+        customer: true,
+      },
+    });
+  }
+
+  /**
+   * Reassign specialist to an appointment item
+   */
+  static async reassignSpecialist(
+    bookingId: string,
+    params: { bookingItemId?: string; newEmployeeId: string; newStartTime?: string },
+    currentUser: CurrentUser
+  ) {
+    const { bookingItemId, newEmployeeId, newStartTime } = params;
+    if (!newEmployeeId) {
+      throw new BadRequestError("Target specialist ID is required / አዲስ ባለሙያ ያስፈልጋል");
+    }
+
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        items: {
+          include: { employee: true, service: true },
+        },
+        branch: true,
+        customer: true,
+      },
+    });
+
+    if (!booking) {
+      throw new NotFoundError("Appointment booking not found / ቀጠሮው አልተገኘም");
+    }
+
+    if (currentUser.role === "BRANCH_ADMIN" && currentUser.branchId && booking.branchId !== currentUser.branchId) {
+      throw new ForbiddenError("Forbidden: branch access denied");
+    }
+
+    // Determine target item
+    let targetItem = bookingItemId
+      ? booking.items.find((it) => it.id === bookingItemId)
+      : booking.items[0];
+
+    if (!targetItem) {
+      throw new NotFoundError("Booking item not found / የአገልግሎት ዝርዝር አልተገኘም");
+    }
+
+    // Validate new specialist
+    const newEmp = await prisma.employee.findUnique({
+      where: { id: newEmployeeId },
+      include: {
+        services: true,
+        branch: true,
+      },
+    });
+
+    if (!newEmp) {
+      throw new NotFoundError("Specialist not found / ባለሙያው አልተገኘም");
+    }
+
+    if (newEmp.branchId !== booking.branchId) {
+      throw new BadRequestError("Specialist does not belong to this branch / ባለሙያው የዚህ ቅርንጫፍ አይደሉም");
+    }
+
+    if (targetItem.serviceId) {
+      const isQual = newEmp.services.some(
+        (s) => s.serviceId === targetItem.serviceId && s.isQualified
+      );
+      if (!isQual) {
+        throw new BadRequestError("Specialist is not qualified for this service / ባለሙያው ለዚህ አገልግሎት ብቁ አይደለም");
+      }
+    }
+
+    const effectiveStartTime = newStartTime ? new Date(newStartTime) : new Date(targetItem.startTime);
+    const durationMins = targetItem.snapshotDurationMinutes || targetItem.durationSnapshot || 60;
+    const effectiveEndTime = new Date(effectiveStartTime.getTime() + durationMins * 60 * 1000);
+
+    // Check Day Off Schedule Exception
+    const dateOnly = new Date(effectiveStartTime.toISOString().split("T")[0]);
+    const dayOffException = await prisma.scheduleException.findFirst({
+      where: {
+        employeeId: newEmployeeId,
+        date: dateOnly,
+        isOff: true,
+        status: "ACTIVE",
+      },
+    });
+
+    if (dayOffException) {
+      throw new BadRequestError("Specialist has a scheduled day off on this date / ባለሙያው በዚሁ ቀን እረፍት ላይ ነው");
+    }
+
+    // Concurrency advisory lock on new specialist + day
+    const dStr = effectiveStartTime.toISOString().split("T")[0];
+    const lockKey = `reassign_${newEmployeeId}_${dStr}`;
+    let hash = 0;
+    for (let i = 0; i < lockKey.length; i++) {
+      hash = ((hash << 5) - hash) + lockKey.charCodeAt(i);
+      hash |= 0;
+    }
+
+    return await prisma.$transaction(async (tx: any) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${hash})`;
+
+      // Check collision with other bookings of new employee
+      const conflict = await tx.bookingItem.findFirst({
+        where: {
+          employeeId: newEmployeeId,
+          id: { not: targetItem.id },
+          booking: {
+            status: { in: ["CONFIRMED", "IN_PROGRESS", "PENDING_PAYMENT"] },
+          },
+          OR: [
+            {
+              startTime: { lte: effectiveStartTime },
+              endTime: { gt: effectiveStartTime },
+            },
+            {
+              startTime: { lt: effectiveEndTime },
+              endTime: { gte: effectiveEndTime },
+            },
+            {
+              startTime: { gte: effectiveStartTime },
+              endTime: { lte: effectiveEndTime },
+            },
+          ],
+        },
+      });
+
+      if (conflict) {
+        throw new BadRequestError("Specialist has a conflicting appointment at this time / ባለሙያው በዚሁ ሰዓት ሌላ ቀጠሮ አላቸው");
+      }
+
+      const newSpecialistName = `${newEmp.firstName} ${newEmp.lastName}`.trim();
+
+      await tx.bookingItem.update({
+        where: { id: targetItem.id },
+        data: {
+          employeeId: newEmployeeId,
+          snapshotEmployeeName: newSpecialistName,
+          startTime: effectiveStartTime,
+          endTime: effectiveEndTime,
+        },
+      });
+
+      if (booking.employeeId === targetItem.employeeId || !booking.employeeId) {
+        await tx.booking.update({
+          where: { id: booking.id },
+          data: { employeeId: newEmployeeId },
+        });
+      }
+
+      const updatedBooking = await tx.booking.findUnique({
+        where: { id: booking.id },
+        include: {
+          items: {
+            include: { employee: true, service: true },
+          },
+          branch: true,
+          customer: true,
+        },
+      });
+
+      // Dispatch notifications
+      try {
+        if (newEmp.userId) {
+          await NotificationService.createNotification({
+            userId: newEmp.userId,
+            branchId: booking.branchId,
+            title: "New Appointment Assigned / አዲስ ቀጠሮ",
+            message: `You were assigned to booking ${booking.bookingNumber} for ${targetItem.service?.name || "Service"}.`,
+            type: "APPOINTMENT_ASSIGNED",
+            link: "/staff/appointments",
+          });
+        }
+        if (targetItem.employee?.userId && targetItem.employee.id !== newEmployeeId) {
+          await NotificationService.createNotification({
+            userId: targetItem.employee.userId,
+            branchId: booking.branchId,
+            title: "Appointment Reassigned / ቀጠሮ ተቀይሯል",
+            message: `Booking ${booking.bookingNumber} was reassigned to another specialist.`,
+            type: "APPOINTMENT_REASSIGNED",
+            link: "/staff/appointments",
+          });
+        }
+        if (booking.customerId) {
+          await NotificationService.createNotification({
+            userId: booking.customerId,
+            branchId: booking.branchId,
+            title: "Specialist Update / የባለሙያ ቅያሬ",
+            message: `Your specialist for booking ${booking.bookingNumber} has been updated to ${newSpecialistName}.`,
+            type: "APPOINTMENT_UPDATED",
+            link: "/my-bookings",
+          });
+        }
+      } catch (err) {
+        console.error("Failed to send reassignment notifications:", err);
+      }
+
+      return updatedBooking;
+    });
   }
 
   /**

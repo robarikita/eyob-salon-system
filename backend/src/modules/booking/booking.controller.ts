@@ -6,6 +6,7 @@ import {
   multiServiceAvailabilitySchema,
   cancelBookingSchema,
   rescheduleBookingSchema,
+  reassignSpecialistSchema,
   updateAppointmentStatusSchema,
   staffExceptionSchema,
   createReviewSchema,
@@ -86,8 +87,39 @@ export class BookingController {
   static async cancelBooking(req: Request, res: Response, next: NextFunction) {
     try {
       const id = req.params.id as string;
-      const { reason } = cancelBookingSchema.parse(req.body);
-      const booking = await BookingService.cancelBooking(id, reason, req.user!);
+      const parsed = cancelBookingSchema.parse(req.body);
+      const booking = await BookingService.cancelBooking(id, parsed, req.user!);
+      res.status(200).json({ status: "success", data: { booking } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async checkIn(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const booking = await BookingService.checkIn(id, req.user!);
+      res.status(200).json({ status: "success", data: { booking } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async noShow(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const booking = await BookingService.noShow(id, req.user!);
+      res.status(200).json({ status: "success", data: { booking } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async reassignSpecialist(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = req.params.id as string;
+      const parsed = reassignSpecialistSchema.parse(req.body);
+      const booking = await BookingService.reassignSpecialist(id, parsed, req.user!);
       res.status(200).json({ status: "success", data: { booking } });
     } catch (error) {
       next(error);
@@ -217,11 +249,13 @@ export class BookingController {
       const id = req.params.id as string;
       const targetStatus = (req.body.targetStatus || req.body.status) as string;
       const reason = req.body.cancellationReason || req.body.reason;
+      const refundDetermination = req.body.refundDetermination;
+      const refundAmount = req.body.refundAmount;
       const booking = await BookingService.transitionBookingStatus(
         id,
         targetStatus,
         req.user!,
-        reason
+        { reason, refundDetermination, refundAmount }
       );
       res.status(200).json({ status: "success", success: true, data: { booking } });
     } catch (error) {

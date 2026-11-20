@@ -46,6 +46,15 @@ export const multiServiceAvailabilitySchema = z.object({
 
 export const cancelBookingSchema = z.object({
   reason: z.string().max(500).optional(),
+  cancellationReason: z.string().max(500).optional(),
+  refundDetermination: z.enum(["FULL_REFUND", "PARTIAL_REFUND", "FORFEITED", "CREDIT_VOUCHER", "NONE"]).optional(),
+  refundAmount: z.number().nonnegative().optional(),
+});
+
+export const reassignSpecialistSchema = z.object({
+  bookingItemId: z.string().uuid().optional(),
+  newEmployeeId: z.string().uuid({ message: "Valid specialist ID is required" }),
+  newStartTime: z.string().datetime({ message: "Invalid ISO newStartTime" }).optional(),
 });
 
 export const rescheduleBookingSchema = z.object({
