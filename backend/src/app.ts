@@ -23,9 +23,30 @@ const app = express();
 
 // Middleware
 app.use(helmet());
+
+const allowedOrigins = new Set<string>(["http://localhost:5173"]);
+if (env.CORS_ORIGIN) {
+  env.CORS_ORIGIN.split(",").forEach((o) => {
+    const trimmed = o.trim();
+    if (trimmed) allowedOrigins.add(trimmed);
+  });
+}
+if (process.env.FRONTEND_URL) {
+  process.env.FRONTEND_URL.split(",").forEach((o) => {
+    const trimmed = o.trim();
+    if (trimmed) allowedOrigins.add(trimmed);
+  });
+}
+
 app.use(
   cors({
-    origin: env.CORS_ORIGIN,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error(`Origin ${origin} not allowed by CORS`));
+      }
+    },
     credentials: true,
   })
 );
@@ -35,9 +56,11 @@ app.use(cookieParser());
 app.use(pinoHttp({ logger }));
 
 // Health Check
-app.get("/health", (_req, res) => {
+const healthHandler = (_req: express.Request, res: express.Response) => {
   res.status(200).json({ status: "ok", timestamp: new Date().toISOString() });
-});
+};
+app.get("/health", healthHandler);
+app.get("/api/v1/health", healthHandler);
 
 // Routes
 app.use("/api/v1/auth", authRoutes);
