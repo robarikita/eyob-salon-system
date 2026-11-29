@@ -81,14 +81,14 @@ export const AdminAppointmentsPage: React.FC = () => {
       onBranchChange={setSelectedBranch}
       activePath="/admin/appointments"
     >
-      <div className="space-y-6">
+      <div className="space-y-6 text-[#FAF7F2]">
         {/* Top Header Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E5E2DD]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A221D]">
           <div>
-            <span className="text-[10px] uppercase tracking-widest text-[#775A00] font-bold block mb-0.5">
+            <span className="text-[10px] uppercase tracking-widest text-[#D4AF37] font-bold block mb-0.5">
               {user?.role === 'BRANCH_ADMIN' ? 'Branch Appointments' : 'Global Operations'}
             </span>
-            <h1 className="text-2xl font-serif font-bold text-[#1C1C19]">
+            <h1 className="text-2xl font-serif font-bold text-[#FAF7F2]">
               Appointments
             </h1>
           </div>
@@ -96,19 +96,19 @@ export const AdminAppointmentsPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <button
               onClick={handleLiveSync}
-              className="px-3 py-1.5 rounded-lg bg-white hover:bg-stone-50 text-stone-700 border border-[#E5E2DD] text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#181412] hover:border-[#D4AF37]/50 text-[#FAF7F2] border border-[#2A221D] text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
             >
-              <span className={`material-symbols-outlined text-sm text-[#775A00] ${syncing ? 'animate-spin' : ''}`}>
+              <span className={`material-symbols-outlined text-sm text-[#D4AF37] ${syncing ? 'animate-spin' : ''}`}>
                 sync
               </span>
               Refresh
             </button>
             <button
               onClick={() => setShowInspector(!showInspector)}
-              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 shadow-sm cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer ${
                 showInspector
-                  ? 'bg-[#181412] text-[#D4AF37] border-[#D4AF37]/50'
-                  : 'bg-white text-stone-700 border-[#E5E2DD] hover:bg-stone-50'
+                  ? 'bg-[#D4AF37] text-[#0E0B09] border-[#D4AF37]'
+                  : 'bg-[#181412] text-[#FAF7F2] border-[#2A221D] hover:border-[#D4AF37]/50'
               }`}
             >
               <span className="material-symbols-outlined text-sm">dock_to_left</span>
@@ -119,34 +119,34 @@ export const AdminAppointmentsPage: React.FC = () => {
 
         {/* Metrics Overview Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div className="bg-white rounded-lg p-3 border border-[#E5E2DD] shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider text-stone-500 font-bold block">Total</span>
-            <span className="text-xl font-serif font-bold text-[#1C1C19]">{counts.total}</span>
+          <div className="bg-[#181412] rounded-lg p-3 border border-[#2A221D]">
+            <span className="text-[10px] uppercase tracking-wider text-[#A39B90] font-bold block">Total</span>
+            <span className="text-xl font-serif font-bold text-[#FAF7F2]">{counts.total}</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-[#E5E2DD] shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider text-emerald-700 font-bold block">Confirmed</span>
-            <span className="text-xl font-serif font-bold text-emerald-800">{counts.confirmed}</span>
+          <div className="bg-[#181412] rounded-lg p-3 border border-[#2A221D]">
+            <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold block">Confirmed</span>
+            <span className="text-xl font-serif font-bold text-emerald-300">{counts.confirmed}</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-[#E5E2DD] shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider text-amber-700 font-bold block">In Progress</span>
-            <span className="text-xl font-serif font-bold text-amber-800">{counts.inProgress}</span>
+          <div className="bg-[#181412] rounded-lg p-3 border border-[#2A221D]">
+            <span className="text-[10px] uppercase tracking-wider text-[#D4AF37] font-bold block">In Progress</span>
+            <span className="text-xl font-serif font-bold text-[#D4AF37]">{counts.inProgress}</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-[#E5E2DD] shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider text-blue-700 font-bold block">Completed</span>
-            <span className="text-xl font-serif font-bold text-blue-800">{counts.completed}</span>
+          <div className="bg-[#181412] rounded-lg p-3 border border-[#2A221D]">
+            <span className="text-[10px] uppercase tracking-wider text-sky-400 font-bold block">Completed</span>
+            <span className="text-xl font-serif font-bold text-sky-300">{counts.completed}</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-[#E5E2DD] shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider text-red-700 font-bold block">Rejected</span>
-            <span className="text-xl font-serif font-bold text-red-800">{counts.rejected}</span>
+          <div className="bg-[#181412] rounded-lg p-3 border border-[#2A221D]">
+            <span className="text-[10px] uppercase tracking-wider text-rose-400 font-bold block">Rejected</span>
+            <span className="text-xl font-serif font-bold text-rose-300">{counts.rejected}</span>
           </div>
-          <div className="bg-white rounded-lg p-3 border border-[#E5E2DD] shadow-sm">
-            <span className="text-[10px] uppercase tracking-wider text-stone-500 font-bold block">Cancelled</span>
-            <span className="text-xl font-serif font-bold text-stone-700">{counts.cancelled}</span>
+          <div className="bg-[#181412] rounded-lg p-3 border border-[#2A221D]">
+            <span className="text-[10px] uppercase tracking-wider text-[#A39B90] font-bold block">Cancelled</span>
+            <span className="text-xl font-serif font-bold text-[#A39B90]">{counts.cancelled}</span>
           </div>
         </div>
 
         {/* Filters Toolbar */}
-        <div className="bg-white rounded-xl p-3 border border-[#E5E2DD] shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="bg-[#181412] rounded-xl p-3 border border-[#2A221D] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Status Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 md:pb-0">
             {['ALL', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'REJECTED', 'CANCELLED'].map((st) => (
@@ -155,8 +155,8 @@ export const AdminAppointmentsPage: React.FC = () => {
                 onClick={() => setStatusFilter(st)}
                 className={`px-3 py-1 rounded text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                   statusFilter === st
-                    ? 'bg-[#181412] text-[#D4AF37] shadow-sm'
-                    : 'bg-[#F0EDE9] text-stone-600 hover:bg-[#E5E2DD]'
+                    ? 'bg-[#D4AF37] text-[#0E0B09]'
+                    : 'bg-[#0E0B09] text-[#A39B90] border border-[#2A221D] hover:text-[#FAF7F2]'
                 }`}
               >
                 {st === 'ALL' ? 'All' : st.replace('_', ' ')}
@@ -167,21 +167,21 @@ export const AdminAppointmentsPage: React.FC = () => {
           {/* Search & Date Controls */}
           <div className="flex items-center gap-2">
             <div className="relative">
-              <span className="material-symbols-outlined text-xs absolute left-2.5 top-2.5 text-stone-400">search</span>
+              <span className="material-symbols-outlined text-xs absolute left-2.5 top-2.5 text-[#A39B90]">search</span>
               <input
                 type="text"
                 placeholder="Search ref or patron..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchAppointments()}
-                className="text-xs pl-8 pr-3 py-1.5 rounded-lg border border-[#E5E2DD] outline-none w-44"
+                className="text-xs pl-8 pr-3 py-1.5 rounded-lg bg-[#0E0B09] border border-[#2A221D] text-[#FAF7F2] placeholder-[#A39B90]/60 outline-none focus:border-[#D4AF37] w-44"
               />
             </div>
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="text-xs p-1.5 rounded-lg border border-[#E5E2DD] outline-none"
+              className="text-xs p-1.5 rounded-lg bg-[#0E0B09] border border-[#2A221D] text-[#FAF7F2] outline-none focus:border-[#D4AF37]"
             />
           </div>
         </div>
@@ -189,11 +189,11 @@ export const AdminAppointmentsPage: React.FC = () => {
         {/* Master Schedule Grid + Optional Inspector Dock */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Table */}
-          <div className={`${showInspector ? 'lg:col-span-8' : 'lg:col-span-12'} bg-white rounded-xl border border-[#E5E2DD] shadow-sm overflow-hidden`}>
+          <div className={`${showInspector ? 'lg:col-span-8' : 'lg:col-span-12'} bg-[#181412] rounded-xl border border-[#2A221D] shadow-lg overflow-hidden`}>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#FAF7F2] text-stone-500 font-bold border-b border-[#E5E2DD] uppercase text-[10px] tracking-wider">
+                  <tr className="bg-[#0E0B09] text-[#A39B90] font-bold border-b border-[#2A221D] uppercase text-[10px] tracking-wider">
                     <th className="py-3 px-4">Booking Ref</th>
                     <th className="py-3 px-4">Patron Details</th>
                     <th className="py-3 px-4">Service Ritual</th>
@@ -203,14 +203,14 @@ export const AdminAppointmentsPage: React.FC = () => {
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#F0EDE9]">
+                <tbody className="divide-y divide-[#2A221D]">
                   {loading ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-stone-500">Loading master records...</td>
+                      <td colSpan={7} className="py-12 text-center text-[#A39B90]">Loading master records...</td>
                     </tr>
                   ) : appointments.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-stone-500">No appointments found matching filter criteria.</td>
+                      <td colSpan={7} className="py-12 text-center text-[#A39B90]">No appointments found matching filter criteria.</td>
                     </tr>
                   ) : (
                     appointments.map((apt) => {
@@ -225,44 +225,44 @@ export const AdminAppointmentsPage: React.FC = () => {
                           key={apt.id}
                           onClick={() => setInspectTarget(apt)}
                           className={`cursor-pointer transition ${
-                            isInspected ? 'bg-[#FAF7F2] ring-1 ring-[#D4AF37]/50' : 'hover:bg-stone-50'
+                            isInspected ? 'bg-[#0E0B09] ring-1 ring-[#D4AF37]/40' : 'hover:bg-[#0E0B09]/50'
                           }`}
                         >
                           <td className="py-3 px-4">
-                            <span className="font-mono font-bold text-[#775A00]">#{apt.bookingNumber}</span>
-                            <span className="block text-[11px] text-stone-400">{timeStr}</span>
+                            <span className="font-mono font-bold text-[#D4AF37]">#{apt.bookingNumber}</span>
+                            <span className="block text-[11px] text-[#A39B90]">{timeStr}</span>
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className="font-bold text-[#1C1C19] block">
+                            <span className="font-bold text-[#FAF7F2] block">
                               {apt.customer ? `${apt.customer.firstName} ${apt.customer.lastName}` : 'Patron'}
                             </span>
-                            <span className="text-stone-500 text-[11px]">{apt.customer?.phone || '+251 91 123 4567'}</span>
+                            <span className="text-[#A39B90] text-[11px]">{apt.customer?.phone || '—'}</span>
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className="font-medium text-[#1C1C19] block">{item?.serviceTitleSnapshot}</span>
-                            <span className="text-stone-400 text-[11px]">{item?.durationSnapshot || 60}m Active</span>
+                            <span className="font-medium text-[#FAF7F2] block">{item?.serviceTitleSnapshot}</span>
+                            <span className="text-[#A39B90] text-[11px]">{item?.durationSnapshot || 60}m Active</span>
                           </td>
 
-                          <td className="py-3 px-4 font-medium text-stone-700">
+                          <td className="py-3 px-4 font-medium text-[#FAF7F2]/80">
                             {item?.employee ? `${item.employee.firstName} ${item.employee.lastName}` : 'Unassigned'}
                           </td>
 
                           <td className="py-3 px-4">
-                            <span className="font-bold text-[#1C1C19] block">{Number(apt.totalAmount).toLocaleString()} ETB</span>
-                            <span className="text-emerald-700 text-[10px] font-semibold">{Number(apt.depositPaid).toLocaleString()} ETB Paid</span>
+                            <span className="font-bold text-[#FAF7F2] block">{Number(apt.totalAmount).toLocaleString()} ETB</span>
+                            <span className="text-emerald-400 text-[10px] font-semibold">{Number(apt.depositPaid).toLocaleString()} ETB Paid</span>
                           </td>
 
                           <td className="py-3 px-4">
                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                               apt.status === 'CONFIRMED'
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-300'
+                                ? 'bg-emerald-950/70 text-emerald-300 border border-emerald-800/60'
                                 : apt.status === 'IN_PROGRESS'
-                                ? 'bg-amber-50 text-amber-800 border border-amber-300 animate-pulse'
+                                ? 'bg-amber-950/70 text-[#D4AF37] border border-[#D4AF37]/40 animate-pulse'
                                 : apt.status === 'COMPLETED'
-                                ? 'bg-blue-50 text-blue-800 border border-blue-300'
-                                : 'bg-stone-100 text-stone-600'
+                                ? 'bg-sky-950/70 text-sky-300 border border-sky-800/60'
+                                : 'bg-[#0E0B09] text-[#A39B90] border border-[#2A221D]'
                             }`}>
                               {apt.status.replace('_', ' ')}
                             </span>
@@ -275,7 +275,7 @@ export const AdminAppointmentsPage: React.FC = () => {
                                   e.stopPropagation();
                                   handleUpdateStatus(apt.id, 'IN_PROGRESS');
                                 }}
-                                className="px-2 py-1 rounded bg-[#31302D] hover:bg-black text-[#D4AF37] text-[11px] font-bold"
+                                className="px-2.5 py-1 rounded bg-[#D4AF37] hover:bg-[#C59A3F] text-[#0E0B09] text-[11px] font-bold cursor-pointer"
                               >
                                 Start
                               </button>
@@ -286,7 +286,7 @@ export const AdminAppointmentsPage: React.FC = () => {
                                   e.stopPropagation();
                                   handleUpdateStatus(apt.id, 'COMPLETED');
                                 }}
-                                className="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold"
+                                className="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
                               >
                                 Complete
                               </button>

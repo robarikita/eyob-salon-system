@@ -1139,7 +1139,7 @@ export const BranchManagementPage: React.FC = () => {
                     placeholder="e.g. b61e054a-d75f-46fb-a9ec-870a426165b8"
                   />
                   <p className="text-[10px] text-[#A8A29E] mt-1">
-                    User will be linked to this branch and granted BRANCH_ADMIN credentials.
+                    User will be linked to this branch and granted Branch Administrator / የቅርንጫፍ አስተዳዳሪ credentials.
                   </p>
                 </div>
 
