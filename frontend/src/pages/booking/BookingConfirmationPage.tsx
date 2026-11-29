@@ -4,7 +4,10 @@ import { bookingApi, BookingDTO } from '../../api/bookingApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { ThemeToggle } from '../../components/common/ThemeToggle';
+import { Footer } from '../../components/home/Footer';
 import { formatEthiopianTime } from '../../utils/ethiopianTime';
+import { getInitials } from '../../utils/getInitials';
 
 export const BookingConfirmationPage: React.FC = () => {
   const { reference } = useParams<{ reference: string }>();
@@ -67,43 +70,34 @@ export const BookingConfirmationPage: React.FC = () => {
   const depositPaid = Number(booking?.depositPaid || booking?.depositAmount || 0);
   const balanceDue = Math.max(0, totalAmount - depositPaid);
 
-  const customerDisplayName = user?.firstName
-    ? `${user.firstName} ${user.lastName || ''}`.trim()
-    : user?.email || user?.phone || '';
-
-  const customerInitials = user?.firstName
-    ? `${user.firstName[0]}${user.lastName?.[0] || ''}`.toUpperCase()
-    : 'U';
+  const customerInitials = getInitials(user?.firstName, user?.lastName, user?.email || user?.phone);
 
   return (
-    <div className="min-h-screen bg-[#0E0B09] text-[#FAF7F2] flex flex-col font-sans selection:bg-[#D4AF37] selection:text-[#0E0B09]">
+    <div className="min-h-screen bg-[#F4EFE6] dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] flex flex-col font-sans selection:bg-[#D4AF37] selection:text-[#0E0B09] transition-colors duration-300">
       {/* 1. Header */}
-      <header className="bg-[#181412] text-[#FAF7F2] border-b border-[#2C2724] px-4 lg:px-12 py-3.5 flex items-center justify-between sticky top-0 z-40">
-        <Link to="/" className="text-xl font-serif tracking-widest text-[#D4AF37] font-bold">
-          EYOB <span className="text-[10px] uppercase tracking-normal font-sans text-stone-400 block -mt-1">{isAm ? 'የውበት ሳሎን' : 'Sanctuary & Spa'}</span>
+      <header className="bg-[#F4EFE6]/95 dark:bg-[#181412] text-stone-900 dark:text-[#FAF7F2] border-b border-[#EAE1D1] dark:border-[#2C2724] px-4 lg:px-12 py-3.5 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md">
+        <Link to="/" className="text-xl font-serif tracking-widest text-amber-800 dark:text-[#D4AF37] font-bold">
+          EYOB <span className="text-[10px] uppercase tracking-normal font-sans text-stone-500 dark:text-stone-400 block -mt-1">{isAm ? 'የውበት ሳሎን' : 'Sanctuary & Spa'}</span>
         </Link>
-        <div className="flex items-center gap-4 text-xs">
+        <div className="flex items-center gap-3 sm:gap-4 text-xs">
           <LanguageToggle />
+          <ThemeToggle />
 
-          <Link to="/my-bookings" className="text-[#D4AF37] hover:underline flex items-center gap-1 font-semibold">
+          <Link to="/my-bookings" className="text-amber-800 dark:text-[#D4AF37] hover:underline flex items-center gap-1 font-semibold">
             <span className="material-symbols-outlined text-sm">bookmark_heart</span>
             <span>{isAm ? 'ቀጠሮዎቼ' : 'My Bookings'}</span>
           </Link>
 
           {isAuthenticated && (
-            <div className="flex items-center gap-2 pl-3 border-l border-[#2C2724]">
-              <Link
-                to="/account/profile"
-                className="flex items-center gap-2 text-stone-200 hover:text-[#D4AF37] transition"
-              >
-                <div className="w-7 h-7 rounded-full bg-[#0E0B09] text-[#D4AF37] flex items-center justify-center font-bold text-xs border border-[#D4AF37]/40">
-                  {customerInitials}
-                </div>
-                <span className="hidden sm:block text-xs font-medium max-w-[120px] truncate">
-                  {customerDisplayName}
-                </span>
-              </Link>
-            </div>
+            <Link
+              to="/account/profile"
+              className="flex items-center gap-2 text-stone-900 dark:text-stone-200 hover:text-amber-800 dark:hover:text-[#D4AF37] px-2.5 py-1.5 rounded-lg bg-[#FFFDFB] dark:bg-[#0E0B09] border border-[#EAE1D1] dark:border-[#D4AF37]/25 transition"
+            >
+              <span className="material-symbols-outlined text-[18px] text-amber-800 dark:text-[#D4AF37]">account_circle</span>
+              <span className="tracking-widest font-bold text-amber-800 dark:text-[#D4AF37]">
+                {customerInitials}
+              </span>
+            </Link>
           )}
         </div>
       </header>
@@ -268,6 +262,7 @@ export const BookingConfirmationPage: React.FC = () => {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 };

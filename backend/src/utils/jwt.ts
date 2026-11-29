@@ -8,11 +8,13 @@ export interface TokenPayload {
   branchId: string | null;
   phoneNumber: string;
   tokenVersion?: number;
+  type?: "access" | "refresh";
 }
 
 export const generateTokens = (payload: TokenPayload) => {
-  const accessToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: "15m" });
-  const refreshToken = jwt.sign(payload, env.JWT_SECRET, { expiresIn: "7d" });
+  const { type: _ignored, ...basePayload } = payload;
+  const accessToken = jwt.sign({ ...basePayload, type: "access" }, env.JWT_SECRET, { expiresIn: "15m" });
+  const refreshToken = jwt.sign({ ...basePayload, type: "refresh" }, env.JWT_SECRET, { expiresIn: "7d" });
 
   return { accessToken, refreshToken };
 };

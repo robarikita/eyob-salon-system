@@ -406,6 +406,7 @@ model Booking {
   @@index([branchId, status])
   @@index([customerId, status])
   @@index([bookingNumber])
+  @@index([status, reservationExpires])
 }
 
 model BookingItem {

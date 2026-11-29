@@ -20,6 +20,9 @@ export const authenticate = async (req: Request, _res: Response, next: NextFunct
     }
 
     const payload = verifyToken(token);
+    if (payload.type !== "access") {
+      throw new UnauthorizedError("Invalid token type");
+    }
 
     // Verify session validity and tokenVersion against database for session invalidation
     const user = await prisma.user.findUnique({
@@ -54,6 +57,9 @@ export const optionalAuthenticate = async (req: Request, _res: Response, next: N
     }
 
     const payload = verifyToken(token);
+    if (payload.type !== "access") {
+      return next();
+    }
     const user = await prisma.user.findUnique({
       where: { id: payload.id },
       select: { tokenVersion: true },

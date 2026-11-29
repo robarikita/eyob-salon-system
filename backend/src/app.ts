@@ -22,6 +22,7 @@ import uploadRoutes from "./modules/upload/upload.routes";
 import reviewRoutes from "./modules/review/review.routes";
 
 const app = express();
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(helmet());
@@ -54,7 +55,12 @@ const isAllowedOrigin = (origin?: string): boolean => {
   if (allowedOrigins.has(origin)) return true;
   try {
     const parsed = new URL(origin);
-    return parsed.protocol === "https:" && parsed.hostname.endsWith(".vercel.app");
+    return (
+      parsed.protocol === "https:" &&
+      (parsed.hostname === "eyob-salon-system.vercel.app" ||
+        (parsed.hostname.startsWith("eyob-salon-system-") &&
+          parsed.hostname.endsWith(".vercel.app")))
+    );
   } catch {
     return false;
   }

@@ -96,15 +96,17 @@ export class BookingService {
   /**
    * Resolve an active, qualified specialist at the branch who is scheduled to work
    * and has no conflicting appointment during [startTime, endTimeWithBuffer].
+   * Must be called inside the booking transaction after acquiring advisory locks.
    */
   private static async resolveAvailableSpecialistId(
+    tx: any,
     branchId: string,
     serviceId: string,
     startTime: Date,
     endTimeWithBuffer: Date,
     pendingItems: Array<{ employeeId: string; startTime: Date; endTimeWithBuffer: Date }>
   ): Promise<string> {
-    const qualified = await prisma.employeeService.findMany({
+    const qualified = await tx.employeeService.findMany({
       where: {
         serviceId,
         isQualified: true,
@@ -113,17 +115,22 @@ export class BookingService {
       select: { employeeId: true },
     });
 
-    let candidateIds = qualified.map((q) => q.employeeId);
+    let candidateIds = qualified.map((q: any) => q.employeeId);
     if (candidateIds.length === 0) {
-      const branchEmployees = await prisma.employee.findMany({
+      const branchEmployees = await tx.employee.findMany({
         where: { branchId, status: "ACTIVE", isActive: true },
         select: { id: true },
       });
-      candidateIds = branchEmployees.map((e) => e.id);
+      candidateIds = branchEmployees.map((e: any) => e.id);
     }
 
-    for (const candidateId of candidateIds) {
-      const schedule = await EmployeeService.getEffectiveScheduleForDate(candidateId, startTime);
+    const schedules = await Promise.all(
+      candidateIds.map((id: string) => EmployeeService.getEffectiveScheduleForDate(id, startTime))
+    );
+
+    for (let idx = 0; idx < candidateIds.length; idx++) {
+      const candidateId = candidateIds[idx];
+      const schedule = schedules[idx];
       if (!schedule.isWorking || !schedule.startTime || !schedule.endTime) {
         continue;
       }
@@ -136,7 +143,7 @@ export class BookingService {
       );
       if (hasPendingOverlap) continue;
 
-      const conflict = await prisma.bookingItem.findFirst({
+      const conflict = await tx.bookingItem.findFirst({
         where: {
           employeeId: candidateId,
           booking: {
@@ -210,10 +217,33 @@ export class BookingService {
       throw new ValidationError("Booking items or service details are required.");
     }
 
-    // Resolve details & snapshots for all items
-    const preparedItems: Array<{
+    // Batch service & deposit lookups to avoid N+1 sequential queries
+    const uniqueServiceIds = Array.from(new Set(rawItems.map((i) => i.serviceId)));
+    const fetchedServices = await Promise.all(
+      uniqueServiceIds.map((sid) => ServiceRitualService.getServiceById(sid, currentUser, branchId))
+    );
+    const serviceMap = new Map<string, any>();
+    fetchedServices.forEach((srv) => {
+      if (!srv.isActive) {
+        throw new ValidationError(`Service '${srv.name}' is inactive.`);
+      }
+      serviceMap.set(srv.id, srv);
+    });
+
+    const depositCalculations = await Promise.all(
+      uniqueServiceIds.map((sid) => {
+        const srv = serviceMap.get(sid)!;
+        return ServiceRitualService.getDepositCalculation(sid, branchId, Number(srv.effectivePrice));
+      })
+    );
+    const depositMap = new Map<string, number>();
+    uniqueServiceIds.forEach((sid, idx) => {
+      depositMap.set(sid, Number(depositCalculations[idx].depositAmount));
+    });
+
+    const draftItems: Array<{
       service: any;
-      employeeId: string;
+      employeeId: string | null;
       startTime: Date;
       endTime: Date;
       endTimeWithBuffer: Date;
@@ -227,17 +257,11 @@ export class BookingService {
     let aggregateDeposit = 0;
 
     for (const item of rawItems) {
-      const service = await ServiceRitualService.getServiceById(item.serviceId, currentUser, branchId);
-      if (!service.isActive) {
-        throw new ValidationError(`Service '${service.name}' is inactive.`);
-      }
-
+      const service = serviceMap.get(item.serviceId)!;
       const price = Number(service.effectivePrice);
       const duration = service.effectiveDuration || 60;
       const turnaround = service.effectiveTurnaround || 15;
-
-      const depositCalc = await ServiceRitualService.getDepositCalculation(item.serviceId, branchId, price);
-      const depositRequired = Number(depositCalc.depositAmount);
+      const depositRequired = depositMap.get(item.serviceId) ?? 0;
 
       aggregateTotal += price;
       aggregateDeposit += depositRequired;
@@ -245,20 +269,9 @@ export class BookingService {
       const endTime = new Date(item.startTime.getTime() + duration * 60000);
       const endTimeWithBuffer = new Date(endTime.getTime() + turnaround * 60000);
 
-      const resolvedEmployeeId =
-        item.employeeId && item.employeeId !== "any"
-          ? item.employeeId
-          : await BookingService.resolveAvailableSpecialistId(
-              branchId,
-              item.serviceId,
-              item.startTime,
-              endTimeWithBuffer,
-              preparedItems
-            );
-
-      preparedItems.push({
+      draftItems.push({
         service,
-        employeeId: resolvedEmployeeId,
+        employeeId: item.employeeId && item.employeeId !== "any" ? item.employeeId : null,
         startTime: item.startTime,
         endTime,
         endTimeWithBuffer,
@@ -275,26 +288,19 @@ export class BookingService {
     const depositPaid = depositRequired;
     const balanceDue = Math.max(0, totalAmount - depositPaid);
 
-    // Pre-fetch employee names for immutable snapshotting
-    const employeeIds = Array.from(new Set(preparedItems.map((i) => i.employeeId)));
-    const employees = await prisma.employee.findMany({
-      where: { id: { in: employeeIds } },
-      select: { id: true, firstName: true, lastName: true },
-    });
-    const employeeNameMap = new Map<string, string>();
-    employees.forEach((emp) => {
-      employeeNameMap.set(emp.id, `${emp.firstName} ${emp.lastName}`.trim());
-    });
-
-    // 3. Concurrency Lock: Lock each distinct (employeeId, dateStr)
+    // 3. Concurrency Lock: Lock each distinct (employeeId, dateStr) or branch+day for "any" specialist
     const lockKeys = new Set<string>();
-    for (const item of preparedItems) {
+    for (const item of draftItems) {
       const dStr = item.startTime.toISOString().split("T")[0];
-      lockKeys.add(`bk_${item.employeeId}_${dStr}`);
+      if (item.employeeId) {
+        lockKeys.add(`bk_${item.employeeId}_${dStr}`);
+      } else {
+        lockKeys.add(`bk_branch_${branchId}_${dStr}`);
+      }
     }
 
     return await prisma.$transaction(async (tx: any) => {
-      // Acquire transaction-level advisory locks for all distinct specialist+day combinations
+      // Acquire transaction-level advisory locks before resolving "any" specialist or checking collisions
       for (const lockStr of lockKeys) {
         let hash = 0;
         for (let i = 0; i < lockStr.length; i++) {
@@ -304,10 +310,73 @@ export class BookingService {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(${hash})`;
       }
 
+      // Resolve any unassigned specialists atomically inside the locked transaction
+      const preparedItems: Array<{
+        service: any;
+        employeeId: string;
+        startTime: Date;
+        endTime: Date;
+        endTimeWithBuffer: Date;
+        price: number;
+        duration: number;
+        turnaround: number;
+        depositRequired: number;
+        sequenceOrder: number;
+      }> = [];
+
+      for (const draft of draftItems) {
+        const resolvedEmployeeId = draft.employeeId
+          ? draft.employeeId
+          : await BookingService.resolveAvailableSpecialistId(
+              tx,
+              branchId,
+              draft.service.id,
+              draft.startTime,
+              draft.endTimeWithBuffer,
+              preparedItems
+            );
+
+        preparedItems.push({
+          ...draft,
+          employeeId: resolvedEmployeeId,
+        });
+      }
+
+      // Batch employee name lookups for immutable snapshotting
+      const employeeIds = Array.from(new Set(preparedItems.map((i) => i.employeeId)));
+      const employees = await tx.employee.findMany({
+        where: { id: { in: employeeIds } },
+        select: { id: true, firstName: true, lastName: true },
+      });
+      const employeeNameMap = new Map<string, string>();
+      employees.forEach((emp: any) => {
+        employeeNameMap.set(emp.id, `${emp.firstName} ${emp.lastName}`.trim());
+      });
+
+      // Batch schedule checks for all unique (employeeId, dateStr) pairs
+      const schedulePairs = Array.from(
+        new Map(
+          preparedItems.map((item) => [
+            `${item.employeeId}_${item.startTime.toISOString().split("T")[0]}`,
+            { employeeId: item.employeeId, startTime: item.startTime },
+          ])
+        ).entries()
+      );
+      const scheduleResults = await Promise.all(
+        schedulePairs.map(([, pair]) =>
+          EmployeeService.getEffectiveScheduleForDate(pair.employeeId, pair.startTime)
+        )
+      );
+      const scheduleMap = new Map<string, any>();
+      schedulePairs.forEach(([key], idx) => {
+        scheduleMap.set(key, scheduleResults[idx]);
+      });
+
       // Check collision and working schedule for every item
       for (const item of preparedItems) {
-        const schedule = await EmployeeService.getEffectiveScheduleForDate(item.employeeId, item.startTime);
-        if (!schedule.isWorking || !schedule.startTime || !schedule.endTime) {
+        const schedKey = `${item.employeeId}_${item.startTime.toISOString().split("T")[0]}`;
+        const schedule = scheduleMap.get(schedKey);
+        if (!schedule?.isWorking || !schedule.startTime || !schedule.endTime) {
           throw new ConflictError("Specialist is not scheduled to work at this date/time.");
         }
 

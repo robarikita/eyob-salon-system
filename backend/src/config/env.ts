@@ -43,7 +43,7 @@ export const env = _env.success
       GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || "",
     };
 
-if (process.env.NODE_ENV === "production") {
+if (env.NODE_ENV === "production") {
   if (!env.JWT_SECRET || env.JWT_SECRET === DEV_FALLBACK_JWT_SECRET || env.JWT_SECRET.length < 16) {
     throw new Error("FATAL: Production JWT_SECRET must be set to a strong secret (>= 16 chars) and cannot use the dev fallback.");
   }

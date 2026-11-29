@@ -1,11 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface HeroSectionProps {
   onBookClick?: () => void;
 }
 
 export const HeroSection: React.FC<HeroSectionProps> = ({ onBookClick }) => {
+  const { language } = useLanguage();
+  const isAm = language === 'am';
+
   const handleLearnMore = (e: React.MouseEvent) => {
     e.preventDefault();
     if (onBookClick) {
@@ -62,14 +66,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onBookClick }) => {
           <div className="lg:col-span-6 space-y-6">
             <div className="space-y-1">
               <h1 className="font-luxury text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-amber-800 dark:text-brand-gold leading-[1.08]">
-                Look Beautiful,
+                {isAm ? 'ውብ ሆነው ይታዩ፣' : 'Look Beautiful,'}
               </h1>
               <p className="font-luxury text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-stone-900 dark:text-stone-100 leading-[1.08]">
-                Feel Confident
+                {isAm ? 'በራስ መተማመን ይሰማዎ' : 'Feel Confident'}
               </p>
             </div>
             <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 font-normal max-w-lg leading-relaxed pt-1">
-              Premium beauty services, professional care. Your beauty, our priority.
+              {isAm
+                ? 'ከፍተኛ ደረጃ የውበት አገልግሎቶች እና ሙያዊ እንክብካቤ። ውበትዎ ቅድሚያችን ነው።'
+                : 'Premium beauty services, professional care. Your beauty, our priority.'}
             </p>
 
             {/* Primary & Secondary CTA Buttons */}
@@ -78,7 +84,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onBookClick }) => {
                 to="/book"
                 className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full text-stone-950 font-semibold text-sm sm:text-base gold-gradient-btn tracking-normal"
               >
-                <span>Book Appointment</span>
+                <span>{isAm ? 'ቀጠሮ ይያዙ' : 'Book Appointment'}</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                   <path d="M14 5l7 7m0 0l-7 7m7-7H3" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>

@@ -43,7 +43,7 @@ export const StaffLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#0E0B09] text-stone-200 font-sans antialiased min-h-screen flex flex-col justify-between select-none">
+    <div className="bg-[#F4EFE6] dark:bg-[#0E0B09] text-stone-900 dark:text-stone-200 font-sans antialiased min-h-screen flex flex-col justify-between select-none transition-colors duration-300">
       {/* Top Bar */}
       <header className="w-full max-w-7xl mx-auto px-6 py-5 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2">

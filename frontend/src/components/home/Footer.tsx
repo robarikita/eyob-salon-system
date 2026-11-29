@@ -101,16 +101,20 @@ export const Footer: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-6 lg:px-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p>© 2026 Eyob Beauty Salon &amp; Spa. All rights reserved.</p>
+        <p>
+          {isAm
+            ? '© 2026 ኢዮብ የውበት ሳሎን እና ስፓ። መብቱ በህግ የተጠበቀ ነው።'
+            : '© 2026 Eyob Beauty Salon & Spa. All rights reserved.'}
+        </p>
         <div className={`flex items-center space-x-6 ${mutedText}`}>
           <a href="#" className={`${linkHover} transition-colors`}>
-            Privacy Policy
+            {isAm ? 'የግላዊነት ፖሊሲ' : 'Privacy Policy'}
           </a>
           <a href="#" className={`${linkHover} transition-colors`}>
-            Terms of Service
+            {isAm ? 'የአገልግሎት ውሎች' : 'Terms of Service'}
           </a>
           <a href="#" className={`${linkHover} transition-colors`}>
-            Support
+            {isAm ? 'ድጋፍ' : 'Support'}
           </a>
         </div>
       </div>

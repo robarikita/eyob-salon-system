@@ -63,7 +63,7 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#0E0B09] font-sans text-neutral-200 min-h-screen flex flex-col justify-between selection:bg-[#D4AF37] selection:text-black">
+    <div className="bg-[#F4EFE6] dark:bg-[#0E0B09] font-sans text-stone-900 dark:text-neutral-200 min-h-screen flex flex-col justify-between selection:bg-[#D4AF37] selection:text-black transition-colors duration-300">
       {/* Top Bar */}
       <header className="w-full px-6 py-5 flex items-center justify-between border-b border-white/5 max-w-7xl mx-auto">
         <Link to="/" className="flex items-center gap-2">

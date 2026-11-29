@@ -9,11 +9,11 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import HomePage from './pages/HomePage';
 
 // Minimalist Auth & Account Pages
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from './pages/auth/ResetPasswordPage';
-import StaffLoginPage from './pages/auth/StaffLoginPage';
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
+const StaffLoginPage = lazy(() => import('./pages/auth/StaffLoginPage'));
 const CustomerProfilePage = lazy(() => import('./pages/customer/CustomerProfilePage'));
 
 // Phase 4: Employee & Operations Management Pages

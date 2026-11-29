@@ -14,6 +14,7 @@ import { BookingReviewModal, SelectedDateOption } from '../../components/booking
 import { Footer } from '../../components/home/Footer';
 import { formatEthiopianTime, formatEthiopianTimeRange } from '../../utils/ethiopianTime';
 import { getInitials } from '../../utils/getInitials';
+import { optimizeCloudinaryUrl } from '../../utils/cloudinaryUrl';
 
 export interface SpecialistOption {
   id: string;
@@ -824,11 +825,12 @@ export const BookAppointmentPage: React.FC = () => {
                 {isAm ? 'ምንም አገልግሎት የለም' : 'No active services available'}
               </div>
             ) : (
-              <div
-                ref={servicesScrollRef}
-                className="grid grid-rows-2 grid-flow-col auto-cols-[minmax(280px,340px)] overflow-x-auto gap-4 pb-4 snap-x"
-              >
-                {filteredServices.map((srv) => {
+              <>
+                <div
+                  ref={servicesScrollRef}
+                  className="grid grid-rows-2 grid-flow-col auto-cols-[minmax(280px,340px)] overflow-x-auto gap-4 pb-4 snap-x"
+                >
+                  {filteredServices.map((srv) => {
                   const isSelected = selectedServices.some((s) => s.id === srv.id);
                   const price = srv.effectivePrice !== undefined ? srv.effectivePrice : srv.basePrice;
                   const duration = srv.effectiveDuration !== undefined ? srv.effectiveDuration : srv.durationMinutes;
@@ -853,7 +855,7 @@ export const BookAppointmentPage: React.FC = () => {
                         <div className="w-full aspect-video rounded-lg mb-3 overflow-hidden bg-gradient-to-br from-[#181412] to-[#2C2724] relative border border-[#2C2724]">
                           {srv.imageUrl ? (
                             <img
-                              src={srv.imageUrl}
+                              src={optimizeCloudinaryUrl(srv.imageUrl, 600)}
                               alt={srv.name}
                               className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
                               loading="lazy"
@@ -1010,7 +1012,13 @@ export const BookAppointmentPage: React.FC = () => {
                     </article>
                   );
                 })}
-              </div>
+                </div>
+                {filteredServices.length > 2 && (
+                  <p className="sm:hidden text-[11px] text-stone-500 dark:text-stone-400 text-right mt-1">
+                    {isAm ? 'ለተጨማሪ ወደ ጎን ያንሸራትቱ →' : 'Swipe to browse more →'}
+                  </p>
+                )}
+              </>
             )}
           </section>
 
@@ -1228,27 +1236,34 @@ export const BookAppointmentPage: React.FC = () => {
                     </p>
                   </div>
                 ) : (
-                  <div className="flex flex-row overflow-x-auto gap-3 pb-3 snap-x">
-                    {slots.map((slot) => {
-                      const isSelected = selectedSlot === slot;
-                      const formatted = formatEthiopianTime(slot, language);
-                      return (
-                        <button
-                          key={slot}
-                          type="button"
-                          onClick={() => setSelectedSlot(slot)}
-                          className={`flex-shrink-0 snap-start min-w-[128px] px-4 py-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
-                            isSelected
-                              ? 'border-[#D4AF37] bg-[#181412] text-[#D4AF37] ring-2 ring-[#D4AF37] shadow-md'
-                              : 'border-[#EAE1D1] dark:border-[#2C2724] bg-[#FFFDFB] dark:bg-[#181412] text-stone-800 dark:text-stone-200 hover:border-[#D4AF37]/50'
-                          }`}
-                        >
-                          <span className="material-symbols-outlined text-sm text-[#D4AF37]">schedule</span>
-                          <span className="text-xs font-bold whitespace-nowrap">{formatted}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <>
+                    <div className="flex flex-row overflow-x-auto gap-3 pb-3 snap-x">
+                      {slots.map((slot) => {
+                        const isSelected = selectedSlot === slot;
+                        const formatted = formatEthiopianTime(slot, language);
+                        return (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => setSelectedSlot(slot)}
+                            className={`flex-shrink-0 snap-start min-w-[128px] px-4 py-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                              isSelected
+                                ? 'border-[#D4AF37] bg-[#181412] text-[#D4AF37] ring-2 ring-[#D4AF37] shadow-md'
+                                : 'border-[#EAE1D1] dark:border-[#2C2724] bg-[#FFFDFB] dark:bg-[#181412] text-stone-800 dark:text-stone-200 hover:border-[#D4AF37]/50'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-sm text-[#D4AF37]">schedule</span>
+                            <span className="text-xs font-bold whitespace-nowrap">{formatted}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {slots.length > 2 && (
+                      <p className="sm:hidden text-[11px] text-stone-500 dark:text-stone-400 text-right mt-1">
+                        {isAm ? 'ለተጨማሪ ወደ ጎን ያንሸራትቱ →' : 'Swipe to browse more →'}
+                      </p>
+                    )}
+                  </>
                 )}
 
                 {/* Multi-Service Sequential Breakdown if applicable */}

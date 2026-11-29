@@ -10,6 +10,7 @@ import {
 import { branchApi, BranchDTO } from '../../../api/branchApi';
 import { useAuth } from '../../../context/AuthContext';
 import { useBranchFilter } from '../../../context/BranchFilterContext';
+import { optimizeCloudinaryUrl } from '../../../utils/cloudinaryUrl';
 
 const DURATION_PRESETS = [15, 30, 45, 60, 90, 120];
 
@@ -606,7 +607,7 @@ export const ServiceCatalogPage: React.FC = () => {
                       <div className="relative h-44 w-full bg-[#0E0B09] overflow-hidden">
                         <img
                           src={
-                            s.imageUrl ||
+                            optimizeCloudinaryUrl(s.imageUrl, 600) ||
                             'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=800&q=80'
                           }
                           alt={s.name}

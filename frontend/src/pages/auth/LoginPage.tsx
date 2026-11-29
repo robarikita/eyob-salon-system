@@ -97,7 +97,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#0E0B09] text-[#EDE8E3] min-h-screen flex flex-col justify-between antialiased selection:bg-[#D4AF37]/30 selection:text-[#D4AF37] font-sans">
+    <div className="bg-[#F4EFE6] dark:bg-[#0E0B09] text-stone-900 dark:text-[#EDE8E3] min-h-screen flex flex-col justify-between antialiased selection:bg-[#D4AF37]/30 selection:text-[#D4AF37] font-sans transition-colors duration-300">
       {/* Minimal Top Navigation Bar */}
       <header className="w-full max-w-6xl mx-auto px-6 py-6 flex items-center justify-between">
         <Link

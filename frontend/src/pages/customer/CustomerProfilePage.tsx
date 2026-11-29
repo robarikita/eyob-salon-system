@@ -4,6 +4,8 @@ import { LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { ThemeToggle } from '../../components/common/ThemeToggle';
+import { Footer } from '../../components/home/Footer';
 import { customerApi, CustomerProfileData } from '../../api/customerApi';
 
 export const CustomerProfilePage: React.FC = () => {
@@ -132,9 +134,9 @@ export const CustomerProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#0E0B09] text-stone-200 font-sans min-h-screen flex flex-col antialiased selection:bg-[#D4AF37] selection:text-black">
+    <div className="bg-[#F4EFE6] dark:bg-[#0E0B09] text-stone-900 dark:text-stone-200 font-sans min-h-screen flex flex-col antialiased selection:bg-[#D4AF37] selection:text-black transition-colors duration-300">
       {/* Top Navigation Bar */}
-      <header className="w-full bg-[#140F0D]/95 border-b border-[#D4AF37]/15 sticky top-0 z-50 backdrop-blur-md">
+      <header className="w-full bg-[#F4EFE6]/95 dark:bg-[#140F0D]/95 border-b border-[#EAE1D1] dark:border-[#D4AF37]/15 sticky top-0 z-50 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           {/* Brand on Left */}
           <Link to="/" className="flex items-center gap-3 group">
@@ -172,6 +174,7 @@ export const CustomerProfilePage: React.FC = () => {
           {/* Actions on Right */}
           <div className="flex items-center gap-3">
             <LanguageToggle />
+            <ThemeToggle />
             <button
               type="button"
               onClick={handleSignOut}
@@ -461,6 +464,7 @@ export const CustomerProfilePage: React.FC = () => {
           </form>
         )}
       </main>
+      <Footer />
     </div>
   );
 };

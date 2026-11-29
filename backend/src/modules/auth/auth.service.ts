@@ -14,6 +14,18 @@ type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export class AuthService {
+  private static sanitizeUser<
+    T extends {
+      password?: unknown;
+      passwordResetToken?: unknown;
+      passwordResetExpires?: unknown;
+    }
+  >(user: T) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password: _p, passwordResetToken: _prt, passwordResetExpires: _pre, ...safeUser } = user;
+    return safeUser;
+  }
+
   static async register(data: RegisterInput) {
     const existingUser = await prisma.user.findUnique({
       where: { phone: data.phone.trim() },
@@ -68,12 +80,9 @@ export class AuthService {
     };
 
     const tokens = generateTokens(payload);
-    
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password: _p, ...userWithoutPassword } = user;
     const permissions = await AuthService.getUserPermissions(user);
 
-    return { user: { ...userWithoutPassword, permissions }, tokens };
+    return { user: { ...AuthService.sanitizeUser(user), permissions }, tokens };
   }
 
   static async getUserPermissions(user: { id: string; role: string; roleId?: string | null }): Promise<string[]> {
@@ -146,17 +155,17 @@ export class AuthService {
     };
 
     const tokens = generateTokens(payload);
-
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password: _p, ...userWithoutPassword } = user;
     const permissions = await AuthService.getUserPermissions(user);
 
-    return { user: { ...userWithoutPassword, permissions }, tokens };
+    return { user: { ...AuthService.sanitizeUser(user), permissions }, tokens };
   }
 
   static async refresh(refreshToken: string) {
     try {
       const decoded = verifyToken(refreshToken);
+      if (decoded.type !== "refresh") {
+        throw new UnauthorizedError("Invalid token type");
+      }
       const user = await prisma.user.findUnique({
         where: { id: decoded.id },
       });
@@ -270,6 +279,18 @@ export class AuthService {
         throw new UnauthorizedError("Google token audience mismatch");
       }
     } else if (data.accessToken) {
+      if (env.GOOGLE_CLIENT_ID) {
+        const tokenInfoRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(data.accessToken)}`
+        );
+        if (!tokenInfoRes.ok) {
+          throw new UnauthorizedError("Invalid Google access token");
+        }
+        const tokenMeta = (await tokenInfoRes.json()) as any;
+        if (tokenMeta.aud !== env.GOOGLE_CLIENT_ID) {
+          throw new UnauthorizedError("Google access token audience mismatch");
+        }
+      }
       const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
         headers: { Authorization: `Bearer ${data.accessToken}` },
       });
@@ -277,6 +298,12 @@ export class AuthService {
         throw new UnauthorizedError("Invalid Google access token");
       }
       profile = (await userInfoRes.json()) as any;
+    }
+
+    const isEmailVerified =
+      profile.email_verified === true || profile.email_verified === "true";
+    if (!isEmailVerified) {
+      throw new UnauthorizedError("Google email address is not verified");
     }
 
     const email = profile.email?.toLowerCase().trim();
@@ -317,11 +344,9 @@ export class AuthService {
     };
 
     const tokens = generateTokens(payload);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password: _p, ...userWithoutPassword } = user;
     const permissions = await AuthService.getUserPermissions(user);
 
-    return { user: { ...userWithoutPassword, permissions }, tokens };
+    return { user: { ...AuthService.sanitizeUser(user), permissions }, tokens };
   }
 
   static async getMe(userId: string) {
@@ -333,9 +358,7 @@ export class AuthService {
       throw new UnauthorizedError("User not found");
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password: _p, ...userWithoutPassword } = user;
     const permissions = await AuthService.getUserPermissions(user);
-    return { ...userWithoutPassword, permissions };
+    return { ...AuthService.sanitizeUser(user), permissions };
   }
 }

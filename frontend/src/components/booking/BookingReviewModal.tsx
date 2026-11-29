@@ -143,7 +143,7 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
       setSubmitting(true);
       const [h, m] = selectedSlot.split(':').map(Number);
       const [year, month, day] = selectedDate.dateStr.split('-').map(Number);
-      const startIso = new Date(Date.UTC(year, month - 1, day, h, m, 0)).toISOString();
+      const startIso = new Date(Date.UTC(year, month - 1, day, h - 3, m, 0)).toISOString();
 
       const resolvedEmployeeId =
         specialist?.id && specialist.id !== 'any' ? specialist.id : undefined;

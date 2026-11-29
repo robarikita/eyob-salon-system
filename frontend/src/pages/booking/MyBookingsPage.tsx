@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { bookingApi, BookingDTO } from '../../api/bookingApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { ThemeToggle } from '../../components/common/ThemeToggle';
+import { Footer } from '../../components/home/Footer';
 import { formatEthiopianTime } from '../../utils/ethiopianTime';
+import { getInitials } from '../../utils/getInitials';
 
 export const MyBookingsPage: React.FC = () => {
-  const { user, isAuthenticated, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user, isAuthenticated } = useAuth();
   const { language } = useLanguage();
   const isAm = language === 'am';
 
@@ -130,44 +132,31 @@ export const MyBookingsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0E0B09] text-[#FAF7F2] flex flex-col font-sans">
+    <div className="min-h-screen bg-[#F4EFE6] dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] flex flex-col font-sans transition-colors duration-300">
       {/* Header */}
-      <header className="bg-[#181412] text-[#FAF7F2] border-b border-[#2C2724] px-4 lg:px-12 py-3.5 flex items-center justify-between sticky top-0 z-40">
-        <Link to="/" className="text-xl font-serif tracking-widest text-[#D4AF37] font-bold">
-          EYOB <span className="text-[10px] uppercase tracking-normal font-sans text-stone-400 block -mt-1">{isAm ? 'የውበት ሳሎን' : 'Sanctuary & Spa'}</span>
+      <header className="bg-[#F4EFE6]/95 dark:bg-[#181412] text-stone-900 dark:text-[#FAF7F2] border-b border-[#EAE1D1] dark:border-[#2C2724] px-4 lg:px-12 py-3.5 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md">
+        <Link to="/" className="text-xl font-serif tracking-widest text-amber-800 dark:text-[#D4AF37] font-bold">
+          EYOB <span className="text-[10px] uppercase tracking-normal font-sans text-stone-500 dark:text-stone-400 block -mt-1">{isAm ? 'የውበት ሳሎን' : 'Sanctuary & Spa'}</span>
         </Link>
         <div className="flex items-center gap-3">
           <LanguageToggle />
+          <ThemeToggle />
 
           {isAuthenticated ? (
-            <div className="flex items-center gap-2">
-              <Link
-                to="/account/profile"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0E0B09] text-stone-300 hover:text-[#D4AF37] border border-[#2C2724] text-xs font-semibold transition"
-                title={isAm ? 'መገለጫ' : 'Profile'}
-              >
-                <span className="material-symbols-outlined text-[17px] text-[#D4AF37]">account_circle</span>
-                <span className="max-w-[120px] truncate">
-                  {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email || user?.phone || ''}
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  navigate('/login');
-                }}
-                className="px-2.5 py-1.5 rounded-lg border border-red-900/60 text-red-400 hover:bg-red-950/30 text-xs font-semibold transition flex items-center gap-1"
-                title={isAm ? 'ውጣ' : 'Sign Out'}
-              >
-                <span className="material-symbols-outlined text-[16px]">logout</span>
-                <span className="hidden sm:inline">{isAm ? 'ውጣ' : 'Sign Out'}</span>
-              </button>
-            </div>
+            <Link
+              to="/account/profile"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#FFFDFB] dark:bg-[#0E0B09] text-stone-900 dark:text-stone-300 hover:text-amber-800 dark:hover:text-[#D4AF37] border border-[#EAE1D1] dark:border-[#2C2724] text-xs font-semibold transition"
+              title={isAm ? 'መገለጫ' : 'Profile'}
+            >
+              <span className="material-symbols-outlined text-[17px] text-amber-800 dark:text-[#D4AF37]">account_circle</span>
+              <span className="tracking-widest font-bold text-amber-800 dark:text-[#D4AF37]">
+                {getInitials(user?.firstName, user?.lastName, user?.email || user?.phone)}
+              </span>
+            </Link>
           ) : (
             <Link
               to="/login"
-              className="text-stone-300 hover:text-[#D4AF37] text-xs font-semibold uppercase tracking-wider flex items-center gap-1"
+              className="text-stone-700 dark:text-stone-300 hover:text-amber-800 dark:hover:text-[#D4AF37] text-xs font-semibold uppercase tracking-wider flex items-center gap-1"
             >
               <span className="material-symbols-outlined text-base">login</span>
               <span>{isAm ? 'ግባ' : 'Sign In'}</span>
@@ -610,6 +599,7 @@ export const MyBookingsPage: React.FC = () => {
           </div>
         </div>
       )}
+      <Footer />
     </div>
   );
 };

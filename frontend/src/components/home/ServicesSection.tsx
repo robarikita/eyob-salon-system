@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { serviceApi, ServiceRitual } from '../../api/serviceApi';
 import { reviewApi } from '../../api/reviewApi';
 import { useLanguage } from '../../context/LanguageContext';
+import { optimizeCloudinaryUrl } from '../../utils/cloudinaryUrl';
 
 interface ServicesSectionProps {
   onSelectService?: (serviceName: string) => void;
@@ -118,7 +119,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({ onSelectServic
                     <div className="w-full aspect-video rounded-lg overflow-hidden bg-gradient-to-br from-[#F4EFE6] to-[#EAE1D1] dark:from-[#181412] dark:to-[#2C2724] relative mb-3 border border-[#EAE1D1] dark:border-[#2C2724]">
                       {service.imageUrl ? (
                         <img
-                          src={service.imageUrl}
+                          src={optimizeCloudinaryUrl(service.imageUrl, 600)}
                           alt={title || service.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           loading="lazy"

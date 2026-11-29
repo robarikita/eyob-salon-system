@@ -1,6 +1,13 @@
 import rateLimit from "express-rate-limit";
 import { Request, Response } from "express";
 
+const getClientIp = (req: Request): string => {
+  if (process.env.NODE_ENV !== "production" && req.headers["x-test-ip"]) {
+    return req.headers["x-test-ip"] as string;
+  }
+  return req.ip || "127.0.0.1";
+};
+
 /**
  * Strict Login Rate Limiter:
  * Maximum 5 failed attempts per 15-minute window per IP.
@@ -20,9 +27,7 @@ export const loginRateLimiter = rateLimit({
     }
     return false;
   },
-  keyGenerator: (req: Request) => {
-    return (req.headers["x-test-ip"] as string) || (req.headers["x-forwarded-for"] as string) || req.ip || "127.0.0.1";
-  },
+  keyGenerator: getClientIp,
   handler: (_req: Request, res: Response) => {
     res.status(429).json({
       status: "error",
@@ -43,9 +48,7 @@ export const generalAuthRateLimiter = rateLimit({
   legacyHeaders: false,
   statusCode: 429,
   validate: false,
-  keyGenerator: (req: Request) => {
-    return (req.headers["x-test-ip"] as string) || (req.headers["x-forwarded-for"] as string) || req.ip || "127.0.0.1";
-  },
+  keyGenerator: getClientIp,
   handler: (_req: Request, res: Response) => {
     res.status(429).json({
       status: "error",
@@ -71,14 +74,7 @@ export const bookingRateLimiter = rateLimit({
     }
     return false;
   },
-  keyGenerator: (req: Request) => {
-    return (
-      (req.headers["x-test-ip"] as string) ||
-      (req.headers["x-forwarded-for"] as string) ||
-      req.ip ||
-      "127.0.0.1"
-    );
-  },
+  keyGenerator: getClientIp,
   handler: (_req: Request, res: Response) => {
     res.status(429).json({
       status: "error",
