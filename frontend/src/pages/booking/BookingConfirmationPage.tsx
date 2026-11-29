@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { Footer } from '../../components/home/Footer';
+import { BookingQrPass } from '../../components/booking/BookingQrPass';
 import { formatEthiopianTime } from '../../utils/ethiopianTime';
 import { getInitials } from '../../utils/getInitials';
 
@@ -274,6 +275,24 @@ export const BookingConfirmationPage: React.FC = () => {
                 </div>
               )}
             </div>
+
+            {/* Digital QR Salon Pass */}
+            {booking && booking.status !== 'CANCELLED' && booking.status !== 'EXPIRED' && (
+              <BookingQrPass
+                bookingId={booking.id}
+                bookingNumber={booking.bookingNumber}
+                branchName={booking.branch?.name}
+                startTime={booking.items?.[0]?.startTime}
+                specialistName={
+                  booking.items?.[0]?.employee
+                    ? `${booking.items[0].employee.firstName} ${booking.items[0].employee.lastName}`
+                    : booking.items?.[0]?.snapshotEmployeeName || undefined
+                }
+                serviceName={
+                  booking.items?.[0]?.service?.name || booking.items?.[0]?.serviceTitleSnapshot
+                }
+              />
+            )}
 
             {/* Next Actions (Strictly 1-2 words per button) */}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

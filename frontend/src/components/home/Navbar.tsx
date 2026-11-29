@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../common/LanguageToggle';
 import { ThemeToggle } from '../common/ThemeToggle';
+import { NotificationBell } from '../common/NotificationBell';
 import { getInitials } from '../../utils/getInitials';
 
 interface NavbarProps {
@@ -169,11 +170,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
             )}
           </div>
 
-          {/* Language & Theme Toggles */}
+          {/* Language, Theme & Notifications */}
           <div className="hidden sm:flex items-center gap-2">
             <LanguageToggle />
             <ThemeToggle />
           </div>
+          {isAuthenticated && <NotificationBell />}
 
           {/* Account / Sign In */}
           {isAuthenticated ? (

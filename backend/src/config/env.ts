@@ -18,6 +18,13 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().default(""),
   CLOUDINARY_API_SECRET: z.string().default(""),
   GOOGLE_CLIENT_ID: z.string().default(""),
+  RESEND_API_KEY: z.string().default(""),
+  SMTP_HOST: z.string().default(""),
+  SMTP_PORT: z.string().default("587"),
+  SMTP_USER: z.string().default(""),
+  SMTP_PASS: z.string().default(""),
+  EMAIL_FROM: z.string().default("Eyob Women Beauty Salon <noreply@eyobsalon.com>"),
+  FRONTEND_URL: z.string().default("https://eyob-salon-system.vercel.app"),
 });
 
 const _env = envSchema.safeParse(process.env);
@@ -41,6 +48,13 @@ export const env = _env.success
       CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
       CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
       GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || "",
+      RESEND_API_KEY: process.env.RESEND_API_KEY || "",
+      SMTP_HOST: process.env.SMTP_HOST || "",
+      SMTP_PORT: process.env.SMTP_PORT || "587",
+      SMTP_USER: process.env.SMTP_USER || "",
+      SMTP_PASS: process.env.SMTP_PASS || "",
+      EMAIL_FROM: process.env.EMAIL_FROM || "Eyob Women Beauty Salon <noreply@eyobsalon.com>",
+      FRONTEND_URL: process.env.FRONTEND_URL || "https://eyob-salon-system.vercel.app",
     };
 
 if (env.NODE_ENV === "production") {

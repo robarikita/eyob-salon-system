@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { Footer } from '../../components/home/Footer';
+import { BookingQrPass } from '../../components/booking/BookingQrPass';
 import { formatEthiopianTime } from '../../utils/ethiopianTime';
 import { getInitials } from '../../utils/getInitials';
 
@@ -379,6 +380,23 @@ export const MyBookingsPage: React.FC = () => {
                       );
                     })}
                   </div>
+
+                  {/* Digital QR Salon Pass for Confirmed Bookings */}
+                  {b.status === 'CONFIRMED' && (
+                    <BookingQrPass
+                      compact
+                      bookingId={b.id}
+                      bookingNumber={b.bookingNumber}
+                      branchName={b.branch?.name}
+                      startTime={firstItem?.startTime}
+                      specialistName={
+                        firstItem?.employee
+                          ? `${firstItem.employee.firstName} ${firstItem.employee.lastName}`
+                          : firstItem?.snapshotEmployeeName || undefined
+                      }
+                      serviceName={firstItem?.service?.name || firstItem?.serviceTitleSnapshot}
+                    />
+                  )}
 
                   {/* Financial Ledger & Actions Bar */}
                   <div className="pt-3 border-t border-[#2C2724] flex flex-wrap items-center justify-between gap-3 text-xs">

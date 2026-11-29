@@ -362,4 +362,14 @@ export class BookingController {
       next(error);
     }
   }
+
+  static async checkInByQr(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { code } = z.object({ code: z.string().trim().min(1, "Booking code is required") }).parse(req.body);
+      const booking = await BookingService.checkInByQr(code, req.user!);
+      res.status(200).json({ status: "success", data: { booking } });
+    } catch (error) {
+      next(error);
+    }
+  }
 }

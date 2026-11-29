@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { BranchFilterProvider } from './context/BranchFilterContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
+import { PwaInstallBanner } from './components/common/PwaInstallBanner';
 
 import HomePage from './pages/HomePage';
 
@@ -38,6 +39,7 @@ const BookingConfirmationPage = lazy(() => import('./pages/booking/BookingConfir
 const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
 const TeamMemberProfilePage = lazy(() => import('./pages/team/TeamMemberProfilePage'));
 const ReceiptVerificationPage = lazy(() => import('./pages/admin/operations/ReceiptVerificationPage'));
+const ReceptionCheckInPage = lazy(() => import('./pages/admin/operations/ReceptionCheckInPage'));
 const OwnerAnalyticsDashboard = lazy(() => import('./pages/owner/OwnerAnalyticsDashboard'));
 const StaffDashboardPage = lazy(() => import('./pages/staff/StaffDashboardPage'));
 const StaffAppointmentDetailPage = lazy(() => import('./pages/staff/StaffAppointmentDetailPage'));
@@ -168,6 +170,14 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute allowedRoles={['BRANCH_ADMIN', 'OWNER']}>
                   <ReceiptVerificationPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/check-in"
+              element={
+                <ProtectedRoute allowedRoles={['EMPLOYEE', 'BRANCH_ADMIN', 'OWNER']}>
+                  <ReceptionCheckInPage />
                 </ProtectedRoute>
               }
             />
@@ -351,6 +361,7 @@ export const App: React.FC = () => {
             {/* Wildcard fallback to home */}
             <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              <PwaInstallBanner />
               </Suspense>
             </BranchFilterProvider>
           </Router>

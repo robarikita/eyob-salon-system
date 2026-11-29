@@ -5,6 +5,7 @@ import { generateTokens, verifyToken, TokenPayload } from "../../utils/jwt";
 import { ValidationError, UnauthorizedError, ConflictError } from "../../errors/AppError";
 import { env } from "../../config/env";
 import { logger } from "../../utils/logger";
+import { EmailService } from "../../services/email.service";
 import { z } from "zod";
 import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, googleAuthSchema } from "./auth.schema";
 
@@ -215,6 +216,10 @@ export class AuthService {
       });
 
       logger.info({ userId: user.id }, "Password reset requested");
+
+      if (user.email) {
+        EmailService.sendPasswordResetEmail(user.email, user.firstName, rawToken).catch(() => {});
+      }
     }
 
     // Always return safe neutral message without leaking account existence or reset tokens

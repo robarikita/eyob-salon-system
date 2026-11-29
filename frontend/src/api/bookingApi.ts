@@ -674,6 +674,20 @@ export const bookingApi = {
     const json = await res.json();
     return json.data.booking;
   },
+
+  async checkInByQr(code: string): Promise<BookingDTO> {
+    const res = await fetch(`${API_BASE}/bookings/check-in-qr`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ code }),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.message || `QR check-in failed (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.booking;
+  },
 };
 
 export interface SalonPaymentAccountDTO {

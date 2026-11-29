@@ -183,6 +183,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
       ? [{ label: 'BI & Revenue / ገቢ እና ትንተና', path: '/owner/analytics', icon: 'monitoring' }]
       : []),
     { label: 'Front Desk / መቀበያ', path: '/admin/operations', icon: 'desk' },
+    { label: 'QR Check-In / QR መግቢያ', path: '/admin/check-in', icon: 'qr_code_scanner' },
     { label: 'Appointments / ቀጠሮዎች', path: '/admin/appointments', icon: 'calendar_month' },
     ...(user?.role === 'OWNER' || user?.role === 'BRANCH_ADMIN'
       ? [{ label: 'Deposit Receipts / ደረሰኞች', path: '/admin/receipts', icon: 'receipt_long' }]

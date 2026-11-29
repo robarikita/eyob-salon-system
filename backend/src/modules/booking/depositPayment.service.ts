@@ -6,6 +6,7 @@ import {
   NotFoundError,
 } from "../../errors/AppError";
 import { NotificationService } from "../notification/notification.service";
+import { EmailService } from "../../services/email.service";
 import { CurrentUser } from "./booking.service";
 
 const DEFAULT_PAYMENT_ACCOUNTS = [
@@ -236,7 +237,7 @@ export class DepositPaymentService {
     if (input.action === "APPROVE") {
       const depositAmt = Number(booking.depositRequired || 0);
       const totalAmt = Number(booking.totalAmount || 0);
-      return prisma.booking.update({
+      const updated = await prisma.booking.update({
         where: { id: booking.id },
         data: {
           paymentStatus: "VERIFIED",
@@ -255,17 +256,34 @@ export class DepositPaymentService {
           branch: { select: { id: true, name: true, slug: true } },
         },
       });
+
+      NotificationService.createNotification({
+        userId: updated.customerId,
+        branchId: updated.branchId,
+        title: `Deposit Approved: #${updated.bookingNumber}`,
+        message: `Your deposit of ${depositAmt.toLocaleString()} ETB has been verified. Your appointment is confirmed!`,
+        type: "PAYMENT_VERIFIED",
+        link: `/book/confirmation/${updated.bookingNumber}`,
+      }).catch(() => {});
+
+      if (updated.customer?.email) {
+        EmailService.sendReceiptStatusEmail(updated.customer.email, updated, true).catch(() => {});
+      }
+
+      return updated;
     }
 
-    return prisma.booking.update({
+    const reasonText =
+      input.reason?.trim() ||
+      "Receipt could not be verified. Please upload a clear screenshot and valid transaction reference.";
+
+    const rejected = await prisma.booking.update({
       where: { id: booking.id },
       data: {
         paymentStatus: "REJECTED",
         receiptVerifiedBy: currentUser.id,
         receiptVerifiedAt: new Date(),
-        receiptRejectionReason:
-          input.reason?.trim() ||
-          "Receipt could not be verified. Please upload a clear screenshot and valid transaction reference.",
+        receiptRejectionReason: reasonText,
       },
       include: {
         customer: {
@@ -274,6 +292,21 @@ export class DepositPaymentService {
         branch: { select: { id: true, name: true, slug: true } },
       },
     });
+
+    NotificationService.createNotification({
+      userId: rejected.customerId,
+      branchId: rejected.branchId,
+      title: `Receipt Rejected: #${rejected.bookingNumber}`,
+      message: `Please re-upload your deposit receipt. Reason: ${reasonText}`,
+      type: "PAYMENT_REJECTED",
+      link: `/book/payment/${rejected.id}`,
+    }).catch(() => {});
+
+    if (rejected.customer?.email) {
+      EmailService.sendReceiptStatusEmail(rejected.customer.email, rejected, false, reasonText).catch(() => {});
+    }
+
+    return rejected;
   }
 }
 

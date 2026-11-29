@@ -10,6 +10,7 @@ import { BookingStatus, UserRole } from "@prisma/client";
 import { ServiceRitualService } from "../service/service.service";
 import { EmployeeService } from "../employee/employee.service";
 import { NotificationService } from "../notification/notification.service";
+import { EmailService } from "../../services/email.service";
 import { AvailabilityService } from "./availability.service";
 import {
   MultiServiceSchedulingService,
@@ -463,6 +464,26 @@ export class BookingService {
       });
 
       return booking;
+    }).then((createdBooking: any) => {
+      const hasDeposit = Number(createdBooking.depositRequired || 0) > 0;
+      NotificationService.createNotification({
+        userId: createdBooking.customerId,
+        branchId: createdBooking.branchId,
+        title: `Booking #${createdBooking.bookingNumber}`,
+        message: hasDeposit
+          ? `Reservation created at ${createdBooking.branch?.name}. Please upload your ${Number(createdBooking.depositRequired).toLocaleString()} ETB deposit receipt.`
+          : `Your appointment at ${createdBooking.branch?.name} is confirmed!`,
+        type: "BOOKING_CREATED",
+        link: hasDeposit
+          ? `/book/payment/${createdBooking.id}`
+          : `/book/confirmation/${createdBooking.bookingNumber}`,
+      }).catch(() => {});
+
+      if (createdBooking.customer?.email) {
+        EmailService.sendBookingCreatedEmail(createdBooking.customer.email, createdBooking).catch(() => {});
+      }
+
+      return createdBooking;
     });
   }
 
@@ -815,7 +836,60 @@ export class BookingService {
     reasonOrOptions: string | { reason?: string; cancellationReason?: string; refundDetermination?: string; refundAmount?: number } | undefined,
     currentUser: CurrentUser
   ) {
-    return await this.transitionBookingStatus(id, "CANCELLED", currentUser, reasonOrOptions);
+    const cancelled = await this.transitionBookingStatus(id, "CANCELLED", currentUser, reasonOrOptions);
+    const reasonText =
+      typeof reasonOrOptions === "string"
+        ? reasonOrOptions
+        : reasonOrOptions?.reason || reasonOrOptions?.cancellationReason;
+
+    NotificationService.createNotification({
+      userId: cancelled.customerId,
+      branchId: cancelled.branchId,
+      title: `Cancelled: #${cancelled.bookingNumber}`,
+      message: `Your reservation #${cancelled.bookingNumber} has been cancelled.${reasonText ? ` Reason: ${reasonText}` : ""}`,
+      type: "BOOKING_CANCELLED",
+      link: `/my-bookings`,
+    }).catch(() => {});
+
+    if (cancelled.customer?.email) {
+      EmailService.sendBookingCancelledEmail(cancelled.customer.email, cancelled, reasonText).catch(() => {});
+    }
+
+    return cancelled;
+  }
+
+  /**
+   * QR Code / Booking Reference Reception Check-In
+   */
+  static async checkInByQr(rawCode: string, currentUser: CurrentUser) {
+    const cleanCode = (rawCode || "").trim();
+    if (!cleanCode) {
+      throw new BadRequestError("QR code or booking reference is required");
+    }
+
+    let bookingRef = cleanCode;
+    let bookingIdCandidate = cleanCode;
+    if (cleanCode.toUpperCase().startsWith("EYOB:")) {
+      const parts = cleanCode.split(":");
+      if (parts[1]) bookingRef = parts[1].trim();
+      if (parts[2]) bookingIdCandidate = parts[2].trim();
+    }
+
+    const booking = await prisma.booking.findFirst({
+      where: {
+        OR: [
+          { bookingNumber: { equals: bookingRef, mode: "insensitive" } },
+          { id: bookingIdCandidate },
+        ],
+      },
+      include: { branch: true },
+    });
+
+    if (!booking) {
+      throw new NotFoundError("Appointment booking not found for this QR code / ቀጠሮው አልተገኘም");
+    }
+
+    return await BookingService.checkIn(booking.id, currentUser);
   }
 
   /**

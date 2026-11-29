@@ -1,0 +1,19 @@
+{
+  "name": "Eyob Women Beauty Salon & Spa",
+  "short_name": "Eyob Salon",
+  "description": "Luxury Ethiopian hair couture, bridal makeup, skin rituals, and online appointment booking in Addis Ababa.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0E0B09",
+  "theme_color": "#0E0B09",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

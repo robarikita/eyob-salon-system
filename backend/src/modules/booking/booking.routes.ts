@@ -88,6 +88,13 @@ customerBookingRouter.patch(
   BookingController.checkIn
 );
 
+customerBookingRouter.post(
+  "/check-in-qr",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN", "EMPLOYEE"),
+  BookingController.checkInByQr
+);
+
 customerBookingRouter.patch(
   "/:id/no-show",
   authenticate,
