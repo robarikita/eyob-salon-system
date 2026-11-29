@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
@@ -13,41 +13,52 @@ import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import StaffLoginPage from './pages/auth/StaffLoginPage';
-import CustomerProfilePage from './pages/customer/CustomerProfilePage';
+const CustomerProfilePage = lazy(() => import('./pages/customer/CustomerProfilePage'));
 
 // Phase 4: Employee & Operations Management Pages
-import EmployeeDashboard from './pages/admin/employees/EmployeeDashboard';
-import EmployeeRoster from './pages/admin/employees/EmployeeRoster';
-import AddEmployeePage from './pages/admin/employees/AddEmployeePage';
-import EmployeeProfile from './pages/admin/employees/EmployeeProfile';
-import ServiceAssignmentView from './pages/admin/employees/ServiceAssignmentView';
-import WeeklyScheduleView from './pages/admin/employees/WeeklyScheduleView';
+const EmployeeDashboard = lazy(() => import('./pages/admin/employees/EmployeeDashboard'));
+const EmployeeRoster = lazy(() => import('./pages/admin/employees/EmployeeRoster'));
+const AddEmployeePage = lazy(() => import('./pages/admin/employees/AddEmployeePage'));
+const EmployeeProfile = lazy(() => import('./pages/admin/employees/EmployeeProfile'));
+const ServiceAssignmentView = lazy(() => import('./pages/admin/employees/ServiceAssignmentView'));
+const WeeklyScheduleView = lazy(() => import('./pages/admin/employees/WeeklyScheduleView'));
 
 // Phase 5: Service Rituals & Multi-Branch Governance Pages
-import ServiceCatalogPage from './pages/admin/services/ServiceCatalogPage';
-import CreateServicePage from './pages/admin/services/CreateServicePage';
-import ServiceDetailsPage from './pages/admin/services/ServiceDetailsPage';
-import BranchServiceGovernancePage from './pages/admin/services/BranchServiceGovernancePage';
-import GovernanceApprovalPage from './pages/admin/governance/GovernanceApprovalPage';
+const ServiceCatalogPage = lazy(() => import('./pages/admin/services/ServiceCatalogPage'));
+const CreateServicePage = lazy(() => import('./pages/admin/services/CreateServicePage'));
+const ServiceDetailsPage = lazy(() => import('./pages/admin/services/ServiceDetailsPage'));
+const BranchServiceGovernancePage = lazy(() => import('./pages/admin/services/BranchServiceGovernancePage'));
+const GovernanceApprovalPage = lazy(() => import('./pages/admin/governance/GovernanceApprovalPage'));
 
 // Phase 6: Appointment Booking & Scheduling Pages
-import BookAppointmentPage from './pages/booking/BookAppointmentPage';
-import SelectDateTimePage from './pages/booking/SelectDateTimePage';
-import BookingReviewPage from './pages/booking/BookingReviewPage';
-import BookingConfirmationPage from './pages/booking/BookingConfirmationPage';
-import MyBookingsPage from './pages/booking/MyBookingsPage';
-import StaffDashboardPage from './pages/staff/StaffDashboardPage';
-import StaffAppointmentDetailPage from './pages/staff/StaffAppointmentDetailPage';
-import StaffAvailabilityPage from './pages/staff/StaffAvailabilityPage';
-import AdminAppointmentsPage from './pages/admin/appointments/AdminAppointmentsPage';
-import ReceptionCalendarPage from './pages/admin/operations/ReceptionCalendarPage';
-import ScheduleExceptionsPage from './pages/admin/operations/ScheduleExceptionsPage';
+const BookAppointmentPage = lazy(() => import('./pages/booking/BookAppointmentPage'));
+const SelectDateTimePage = lazy(() => import('./pages/booking/SelectDateTimePage'));
+const BookingReviewPage = lazy(() => import('./pages/booking/BookingReviewPage'));
+const BookingConfirmationPage = lazy(() => import('./pages/booking/BookingConfirmationPage'));
+const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
+const StaffDashboardPage = lazy(() => import('./pages/staff/StaffDashboardPage'));
+const StaffAppointmentDetailPage = lazy(() => import('./pages/staff/StaffAppointmentDetailPage'));
+const StaffAvailabilityPage = lazy(() => import('./pages/staff/StaffAvailabilityPage'));
+const AdminAppointmentsPage = lazy(() => import('./pages/admin/appointments/AdminAppointmentsPage'));
+const ReceptionCalendarPage = lazy(() => import('./pages/admin/operations/ReceptionCalendarPage'));
+const ScheduleExceptionsPage = lazy(() => import('./pages/admin/operations/ScheduleExceptionsPage'));
 
 // RBAC & System Audit Pages
-import RolesManagementPage from './pages/admin/roles/RolesManagementPage';
-import AuditLogsPage from './pages/admin/audit/AuditLogsPage';
-import BranchManagementPage from './pages/admin/branches/BranchManagementPage';
-import ClienteleDirectoryPage from './pages/admin/clientele/ClienteleDirectoryPage';
+const RolesManagementPage = lazy(() => import('./pages/admin/roles/RolesManagementPage'));
+const AuditLogsPage = lazy(() => import('./pages/admin/audit/AuditLogsPage'));
+const BranchManagementPage = lazy(() => import('./pages/admin/branches/BranchManagementPage'));
+const ClienteleDirectoryPage = lazy(() => import('./pages/admin/clientele/ClienteleDirectoryPage'));
+
+const LuxuryPageFallback: React.FC = () => (
+  <div className="min-h-screen bg-[#0E0B09] flex items-center justify-center">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-8 h-8 rounded-full border-2 border-[#D4AF37]/30 border-t-[#D4AF37] animate-spin" />
+      <span className="font-serif text-xs tracking-[0.25em] uppercase text-[#D4AF37]">
+        EYOB
+      </span>
+    </div>
+  </div>
+);
 
 export const App: React.FC = () => {
   return (
@@ -55,7 +66,8 @@ export const App: React.FC = () => {
       <AuthProvider>
         <Router>
           <BranchFilterProvider>
-            <Routes>
+            <Suspense fallback={<LuxuryPageFallback />}>
+              <Routes>
             {/* Public Client Facing Experience */}
             <Route path="/" element={<HomePage />} />
 
@@ -306,8 +318,9 @@ export const App: React.FC = () => {
 
             {/* Wildcard fallback to home */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BranchFilterProvider>
+              </Routes>
+            </Suspense>
+          </BranchFilterProvider>
       </Router>
       </AuthProvider>
     </LanguageProvider>

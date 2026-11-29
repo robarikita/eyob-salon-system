@@ -74,7 +74,9 @@ export class BookingController {
         ])
         .default("ALL");
       const filter = statusSchema.parse(req.query.status ?? "ALL");
-      const bookings = await BookingService.getMyBookings(req.user!, filter);
+      const page = req.query.page ? Number(req.query.page) : undefined;
+      const limit = req.query.limit ? Number(req.query.limit) : undefined;
+      const bookings = await BookingService.getMyBookings(req.user!, filter, { page, limit });
       res.status(200).json({ status: "success", data: { bookings } });
     } catch (error) {
       next(error);

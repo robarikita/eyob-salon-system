@@ -128,6 +128,8 @@ export class ServiceRitualService {
       branchId?: string;
       status?: string; // "active" | "inactive" | "all"
       approvalStatus?: string;
+      page?: number;
+      limit?: number;
     },
     currentUser?: CurrentUser
   ) {
@@ -258,9 +260,14 @@ export class ServiceRitualService {
     }
 
     const where: any = conditions.length > 0 ? { AND: conditions } : {};
+    const take = Math.min(100, Math.max(1, Number(filter.limit) || 100));
+    const page = Math.max(1, Number(filter.page) || 1);
+    const skip = (page - 1) * take;
 
     const services = await prisma.service.findMany({
       where,
+      skip,
+      take,
       include: {
         serviceCategory: {
           select: { id: true, name: true, nameAm: true, slug: true, status: true, isActive: true },

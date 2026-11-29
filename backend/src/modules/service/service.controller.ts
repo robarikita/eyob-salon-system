@@ -15,7 +15,7 @@ import { uploadImage } from "../../utils/cloudinary";
 export class ServiceController {
   static async listServices(req: Request, res: Response, next: NextFunction) {
     try {
-      const { search, category, branchId, status, isActive } = req.query;
+      const { search, category, branchId, status, isActive, page, limit } = req.query;
       let effectiveStatus = status as string | undefined;
       if (!effectiveStatus && isActive !== undefined) {
         effectiveStatus = String(isActive) === "true" ? "active" : "inactive";
@@ -27,6 +27,8 @@ export class ServiceController {
           category: category as string | undefined,
           branchId: branchId as string | undefined,
           status: effectiveStatus,
+          page: page ? Number(page) : undefined,
+          limit: limit ? Number(limit) : undefined,
         },
         req.user
       );

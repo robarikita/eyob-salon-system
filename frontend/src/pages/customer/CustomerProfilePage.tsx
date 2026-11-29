@@ -300,7 +300,7 @@ export const CustomerProfilePage: React.FC = () => {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="sara@example.com"
+                      placeholder="selam.tadesse@gmail.com"
                       className="w-full bg-[#0E0B09] border border-stone-800 rounded-lg px-4 py-2.5 text-stone-100 placeholder-stone-600 focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] text-sm transition-all"
                     />
                   </div>

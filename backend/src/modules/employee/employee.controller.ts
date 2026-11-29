@@ -23,7 +23,7 @@ export class EmployeeController {
 
   static async getAllEmployees(req: Request, res: Response, next: NextFunction) {
     try {
-      const { branchId, status, search, ritualCategory } = req.query;
+      const { branchId, status, search, ritualCategory, page, limit } = req.query;
       const isElevated = req.user?.role === "OWNER" || req.user?.role === "BRANCH_ADMIN";
       const parsedStatus = status !== undefined
         ? (status === "true" || status === "1" ? true : status === "false" || status === "0" ? false : String(status))
@@ -35,6 +35,8 @@ export class EmployeeController {
           status: parsedStatus,
           search: search as string | undefined,
           ritualCategory: ritualCategory as string | undefined,
+          page: page ? Number(page) : undefined,
+          limit: limit ? Number(limit) : undefined,
         },
         req.user
       );

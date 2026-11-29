@@ -244,6 +244,8 @@ export class EmployeeService {
       status?: boolean | string;
       search?: string;
       ritualCategory?: string;
+      page?: number;
+      limit?: number;
     },
     currentUser?: CurrentUser
   ) {
@@ -288,8 +290,14 @@ export class EmployeeService {
       ];
     }
 
+    const take = Math.min(100, Math.max(1, Number(filter.limit) || 100));
+    const page = Math.max(1, Number(filter.page) || 1);
+    const skip = (page - 1) * take;
+
     const employees = await prisma.employee.findMany({
       where,
+      skip,
+      take,
       include: {
         branch: {
           select: { id: true, name: true, slug: true },

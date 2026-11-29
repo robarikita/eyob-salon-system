@@ -320,13 +320,22 @@ export class BookingService {
   /**
    * Retrieve current customer's booking history
    */
-  static async getMyBookings(currentUser: CurrentUser, statusFilter?: string) {
+  static async getMyBookings(
+    currentUser: CurrentUser,
+    statusFilter?: string,
+    pagination?: { page?: number; limit?: number }
+  ) {
     const now = new Date();
+    const take = Math.min(100, Math.max(1, Number(pagination?.limit) || 100));
+    const page = Math.max(1, Number(pagination?.page) || 1);
+    const skip = (page - 1) * take;
 
     const bookings = await prisma.booking.findMany({
       where: {
         customerId: currentUser.id,
       },
+      skip,
+      take,
       include: {
         items: {
           include: {
