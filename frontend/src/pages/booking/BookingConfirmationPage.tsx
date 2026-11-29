@@ -230,6 +230,49 @@ export const BookingConfirmationPage: React.FC = () => {
                   <span className="font-mono text-[#D4AF37] text-base">{balanceDue.toLocaleString()} ETB</span>
                 </div>
               </div>
+
+              {/* Deposit Payment Verification Banner */}
+              {booking && Number(booking.depositRequired || 0) > 0 && (
+                <div className="mt-4 pt-4 border-t border-[#2C2724] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2.5 py-1 rounded-full font-bold text-[11px] uppercase tracking-wider ${
+                        booking.paymentStatus === 'VERIFIED' || booking.paymentStatus === 'PAID'
+                          ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-700/50'
+                          : booking.paymentStatus === 'RECEIPT_SUBMITTED'
+                          ? 'bg-amber-950/60 text-[#D4AF37] border border-[#D4AF37]/40'
+                          : booking.paymentStatus === 'REJECTED'
+                          ? 'bg-red-950/60 text-red-300 border border-red-700/50'
+                          : 'bg-stone-900 text-stone-300 border border-stone-700'
+                      }`}
+                    >
+                      {booking.paymentStatus === 'VERIFIED' || booking.paymentStatus === 'PAID'
+                        ? isAm
+                          ? 'ቅድሚያ ክፍያ ተረጋግጧል'
+                          : 'Deposit Verified'
+                        : booking.paymentStatus === 'RECEIPT_SUBMITTED'
+                        ? isAm
+                          ? 'የቅድሚያ ክፍያ ደረሰኝ በመታየት ላይ ነው'
+                          : 'Deposit Receipt Under Review'
+                        : booking.paymentStatus === 'REJECTED'
+                        ? isAm
+                          ? 'ደረሰኝ ተመልሷል — እንደገና ይጫኑ'
+                          : 'Receipt Rejected — Re-upload Needed'
+                        : isAm
+                        ? 'ቅድሚያ ክፍያ አልተከፈለም'
+                        : 'Deposit Pending'}
+                    </span>
+                  </div>
+                  {(booking.paymentStatus === 'PENDING' || booking.paymentStatus === 'REJECTED' || !booking.paymentStatus) && (
+                    <Link
+                      to={`/book/payment/${booking.id}`}
+                      className="px-3.5 py-2 rounded-lg bg-[#D4AF37] hover:bg-[#C59A3F] text-[#0E0B09] font-bold text-xs uppercase tracking-wider transition text-center"
+                    >
+                      {isAm ? 'ደረሰኝ ይጫኑ' : 'Upload Deposit Receipt'}
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Next Actions (Strictly 1-2 words per button) */}

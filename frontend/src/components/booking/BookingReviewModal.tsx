@@ -208,7 +208,11 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
       sessionStorage.removeItem('open_review_modal');
 
       onClose();
-      navigate(`/book/confirmation/${booking.bookingNumber || booking.id}`);
+      if (Number(booking.depositRequired || 0) > 0) {
+        navigate(`/book/payment/${booking.id}`);
+      } else {
+        navigate(`/book/confirmation/${booking.bookingNumber || booking.id}`);
+      }
     } catch (err: any) {
       console.error('Booking failed:', err);
       setError(err.message || 'Failed to complete reservation. Please try again.');

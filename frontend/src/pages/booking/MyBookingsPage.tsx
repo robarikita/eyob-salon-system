@@ -271,12 +271,52 @@ export const MyBookingsPage: React.FC = () => {
                   className="bg-[#181412] rounded-xl p-5 border border-[#2C2724] space-y-4 hover:border-[#D4AF37]/40 transition"
                 >
                   {/* Card Header: Booking Number & Status Badge */}
-                  <div className="flex items-center justify-between pb-3 border-b border-[#2C2724]">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2C2724]">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs font-bold text-[#D4AF37] bg-[#0E0B09] px-2.5 py-1 rounded border border-[#D4AF37]/30 tracking-wider">
                         #{b.bookingNumber}
                       </span>
                       {getStatusBadge(b.status)}
+                      {Number(b.depositRequired || 0) > 0 && b.status !== 'CANCELLED' && b.status !== 'EXPIRED' && (
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                            b.paymentStatus === 'VERIFIED' || b.paymentStatus === 'PAID'
+                              ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-700/50'
+                              : b.paymentStatus === 'RECEIPT_SUBMITTED'
+                              ? 'bg-amber-950/60 text-[#D4AF37] border border-[#D4AF37]/40'
+                              : b.paymentStatus === 'REJECTED'
+                              ? 'bg-red-950/60 text-red-300 border border-red-700/50'
+                              : 'bg-stone-900 text-stone-300 border border-stone-700'
+                          }`}
+                        >
+                          {b.paymentStatus === 'VERIFIED' || b.paymentStatus === 'PAID'
+                            ? isAm
+                              ? 'ተቀማጭ ተረጋግጧል'
+                              : 'Deposit Verified'
+                            : b.paymentStatus === 'RECEIPT_SUBMITTED'
+                            ? isAm
+                              ? 'ደረሰኝ በመታየት ላይ'
+                              : 'Receipt Under Review'
+                            : b.paymentStatus === 'REJECTED'
+                            ? isAm
+                              ? 'ደረሰኝ ተመልሷል'
+                              : 'Receipt Rejected'
+                            : isAm
+                            ? 'ተቀማጭ ይጠበቃል'
+                            : 'Deposit Pending'}
+                        </span>
+                      )}
+                      {Number(b.depositRequired || 0) > 0 &&
+                        b.status !== 'CANCELLED' &&
+                        b.status !== 'EXPIRED' &&
+                        (b.paymentStatus === 'PENDING' || b.paymentStatus === 'REJECTED' || !b.paymentStatus) && (
+                          <Link
+                            to={`/book/payment/${b.id}`}
+                            className="px-2.5 py-1 rounded bg-[#D4AF37] hover:bg-[#C59A3F] text-[#0E0B09] text-[10px] font-bold uppercase tracking-wider transition"
+                          >
+                            {isAm ? 'ደረሰኝ ይጫኑ' : 'Upload Receipt'}
+                          </Link>
+                        )}
                     </div>
 
                     <div className="text-right text-xs">

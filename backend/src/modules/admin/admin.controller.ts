@@ -5,6 +5,7 @@ import prisma from "../../utils/prisma";
 import { hashPassword } from "../../utils/password";
 import { logger } from "../../utils/logger";
 import { NotificationService } from "../notification/notification.service";
+import { AnalyticsService } from "./analytics.service";
 import { UnauthorizedError, NotFoundError, ForbiddenError } from "../../errors/AppError";
 
 const auditLogsQuerySchema = z.object({
@@ -810,6 +811,17 @@ export class AdminController {
       });
     } catch (err) {
       next(err);
+    }
+  }
+
+  static async getBiAnalytics(req: Request, res: Response, next: NextFunction) {
+    try {
+      const range = req.query.range as string | undefined;
+      const branchId = req.query.branchId as string | undefined;
+      const data = await AnalyticsService.getBiDashboard(req.user!, range, branchId);
+      res.status(200).json({ status: "success", data });
+    } catch (error) {
+      next(error);
     }
   }
 }

@@ -33,9 +33,12 @@ const GovernanceApprovalPage = lazy(() => import('./pages/admin/governance/Gover
 
 // Phase 6: Appointment Booking & Scheduling Pages
 const BookAppointmentPage = lazy(() => import('./pages/booking/BookAppointmentPage'));
+const DepositPaymentPage = lazy(() => import('./pages/booking/DepositPaymentPage'));
 const BookingConfirmationPage = lazy(() => import('./pages/booking/BookingConfirmationPage'));
 const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
 const TeamMemberProfilePage = lazy(() => import('./pages/team/TeamMemberProfilePage'));
+const ReceiptVerificationPage = lazy(() => import('./pages/admin/operations/ReceiptVerificationPage'));
+const OwnerAnalyticsDashboard = lazy(() => import('./pages/owner/OwnerAnalyticsDashboard'));
 const StaffDashboardPage = lazy(() => import('./pages/staff/StaffDashboardPage'));
 const StaffAppointmentDetailPage = lazy(() => import('./pages/staff/StaffAppointmentDetailPage'));
 const StaffAvailabilityPage = lazy(() => import('./pages/staff/StaffAvailabilityPage'));
@@ -87,6 +90,7 @@ export const App: React.FC = () => {
             <Route path="/book/datetime" element={<Navigate to="/book" replace />} />
             <Route path="/book/schedule" element={<Navigate to="/book" replace />} />
             <Route path="/book/review" element={<Navigate to="/book" replace />} />
+            <Route path="/book/payment/:bookingId" element={<DepositPaymentPage />} />
             <Route path="/book/confirmation/:reference" element={<BookingConfirmationPage />} />
             <Route path="/my-bookings" element={<MyBookingsPage />} />
 
@@ -156,6 +160,30 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute allowedRoles={['BRANCH_ADMIN', 'OWNER']}>
                   <AdminAppointmentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/receipts"
+              element={
+                <ProtectedRoute allowedRoles={['BRANCH_ADMIN', 'OWNER']}>
+                  <ReceiptVerificationPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/owner/analytics"
+              element={
+                <ProtectedRoute allowedRoles={['OWNER', 'BRANCH_ADMIN']}>
+                  <OwnerAnalyticsDashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/analytics"
+              element={
+                <ProtectedRoute allowedRoles={['OWNER', 'BRANCH_ADMIN']}>
+                  <OwnerAnalyticsDashboard />
                 </ProtectedRoute>
               }
             />

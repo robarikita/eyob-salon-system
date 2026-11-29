@@ -57,6 +57,11 @@ export interface BookingDTO {
   balanceDue: number;
   paymentMethod?: string;
   paymentStatus?: string;
+  transactionReference?: string | null;
+  receiptImageUrl?: string | null;
+  receiptSubmittedAt?: string | null;
+  receiptVerifiedAt?: string | null;
+  receiptRejectionReason?: string | null;
   notes?: string;
   cancellationReason?: string;
   cancelledAt?: string;
@@ -567,5 +572,118 @@ export const bookingApi = {
       return { totalIncome: 0, totalDeposits: 0, count: 0, bookings: [] };
     }
   },
+
+  async getPaymentAccounts(includeInactive = false): Promise<SalonPaymentAccountDTO[]> {
+    const res = await fetch(
+      `${API_BASE}/bookings/payment-accounts${includeInactive ? '?includeInactive=true' : ''}`,
+      { headers: getAuthHeaders() }
+    );
+    if (!res.ok) throw new Error(`Failed to fetch payment accounts (HTTP ${res.status})`);
+    const json = await res.json();
+    return json.data.accounts || [];
+  },
+
+  async upsertPaymentAccount(data: {
+    provider: 'CBE' | 'TELEBIRR' | 'AWASH';
+    accountName: string;
+    accountNumber: string;
+    instructions?: string | null;
+    instructionsAm?: string | null;
+    isActive?: boolean;
+  }): Promise<SalonPaymentAccountDTO> {
+    const res = await fetch(`${API_BASE}/bookings/payment-accounts`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.message || `Failed to save payment account (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.account;
+  },
+
+  async uploadReceiptImage(file: File): Promise<{ url: string; publicId?: string }> {
+    const token = localStorage.getItem('token') || localStorage.getItem('accessToken');
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const res = await fetch(`${API_BASE}/uploads/receipt`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: formData,
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.message || `Receipt upload failed (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return { url: json.url || json.data?.url, publicId: json.publicId || json.data?.publicId };
+  },
+
+  async submitReceipt(
+    bookingId: string,
+    data: {
+      paymentMethod: 'CBE' | 'TELEBIRR' | 'AWASH' | 'CASH_AT_SALON';
+      transactionReference: string;
+      receiptImageUrl: string;
+    }
+  ): Promise<BookingDTO> {
+    const res = await fetch(`${API_BASE}/bookings/${bookingId}/submit-receipt`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.message || `Failed to submit receipt (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.booking;
+  },
+
+  async listAdminReceipts(params?: { status?: string; branchId?: string }): Promise<BookingDTO[]> {
+    const search = new URLSearchParams();
+    if (params?.status) search.append('status', params.status);
+    if (params?.branchId && params.branchId !== 'all') search.append('branchId', params.branchId);
+    const res = await fetch(`${API_BASE}/bookings/admin/receipts?${search.toString()}`, {
+      headers: getAuthHeaders(),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.message || `Failed to load receipts (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.receipts || [];
+  },
+
+  async verifyReceipt(
+    bookingId: string,
+    data: { action: 'APPROVE' | 'REJECT'; reason?: string }
+  ): Promise<BookingDTO> {
+    const res = await fetch(`${API_BASE}/bookings/${bookingId}/verify-receipt`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.message || `Failed to verify receipt (HTTP ${res.status})`);
+    }
+    const json = await res.json();
+    return json.data.booking;
+  },
 };
+
+export interface SalonPaymentAccountDTO {
+  id: string;
+  provider: 'CBE' | 'TELEBIRR' | 'AWASH';
+  accountName: string;
+  accountNumber: string;
+  instructions?: string | null;
+  instructionsAm?: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
 

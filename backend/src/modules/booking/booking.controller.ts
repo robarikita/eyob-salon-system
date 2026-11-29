@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { BookingService } from "./booking.service";
+import { DepositPaymentService } from "./depositPayment.service";
 import {
   availabilityQuerySchema,
   createBookingSchema,
@@ -11,6 +12,9 @@ import {
   updateAppointmentStatusSchema,
   staffExceptionSchema,
   createReviewSchema,
+  submitReceiptSchema,
+  verifyReceiptSchema,
+  upsertPaymentAccountSchema,
 } from "./booking.schema";
 import { BookingStatus } from "@prisma/client";
 
@@ -303,6 +307,57 @@ export class BookingController {
         endDate
       );
       res.status(200).json({ status: "success", data: { report } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async getPaymentAccounts(req: Request, res: Response, next: NextFunction) {
+    try {
+      const includeInactive = req.query.includeInactive === "true";
+      const accounts = await DepositPaymentService.getPaymentAccounts(includeInactive);
+      res.status(200).json({ status: "success", data: { accounts } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async upsertPaymentAccount(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = upsertPaymentAccountSchema.parse(req.body);
+      const account = await DepositPaymentService.upsertPaymentAccount(data);
+      res.status(200).json({ status: "success", data: { account } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async submitReceipt(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = submitReceiptSchema.parse(req.body);
+      const booking = await DepositPaymentService.submitReceipt(req.params.id as string, req.user!, data);
+      res.status(200).json({ status: "success", data: { booking } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async listAdminReceipts(req: Request, res: Response, next: NextFunction) {
+    try {
+      const statusFilter = req.query.status as string | undefined;
+      const branchId = req.query.branchId as string | undefined;
+      const receipts = await DepositPaymentService.listAdminReceipts(req.user!, statusFilter, branchId);
+      res.status(200).json({ status: "success", data: { receipts } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async verifyReceipt(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = verifyReceiptSchema.parse(req.body);
+      const booking = await DepositPaymentService.verifyReceipt(req.params.id as string, req.user!, data);
+      res.status(200).json({ status: "success", data: { booking } });
     } catch (error) {
       next(error);
     }

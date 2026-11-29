@@ -764,11 +764,10 @@ export const BookAppointmentPage: React.FC = () => {
                 <button
                   key={cat.id}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition font-semibold cursor-pointer ${
-                    selectedCategory === cat.id
-                      ? 'bg-[#D4AF37] text-[#0E0B09] shadow-sm'
-                      : 'bg-[#FFFDFB] dark:bg-[#181412] border border-[#EAE1D1] dark:border-[#2C2724] text-stone-700 dark:text-stone-300 hover:border-[#D4AF37]'
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition font-semibold cursor-pointer ${selectedCategory === cat.id
+                    ? 'bg-[#D4AF37] text-[#0E0B09] shadow-sm'
+                    : 'bg-[#FFFDFB] dark:bg-[#181412] border border-[#EAE1D1] dark:border-[#2C2724] text-stone-700 dark:text-stone-300 hover:border-[#D4AF37]'
+                    }`}
                 >
                   {cat.label}
                 </button>
@@ -844,11 +843,10 @@ export const BookAppointmentPage: React.FC = () => {
                     <article
                       key={srv.id}
                       onClick={() => toggleServiceSelection(srv)}
-                      className={`cursor-pointer rounded-xl p-4 border transition-all duration-300 relative flex flex-col justify-between shadow-md ${
-                        isSelected
-                          ? 'border-[#D4AF37] ring-1 ring-[#D4AF37] bg-[#181412]'
-                          : 'border-[#2C2724] bg-[#181412] hover:border-[#D4AF37]'
-                      }`}
+                      className={`cursor-pointer rounded-xl p-4 border transition-all duration-300 relative flex flex-col justify-between shadow-md ${isSelected
+                        ? 'border-[#D4AF37] ring-1 ring-[#D4AF37] bg-[#181412]'
+                        : 'border-[#2C2724] bg-[#181412] hover:border-[#D4AF37]'
+                        }`}
                     >
                       <div>
                         {/* Aspect-Video Image Banner with Gradient Fallback */}
@@ -1000,11 +998,10 @@ export const BookAppointmentPage: React.FC = () => {
                             e.stopPropagation();
                             toggleServiceSelection(srv);
                           }}
-                          className={`w-full py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${
-                            isSelected
-                              ? 'bg-[#D4AF37] text-[#0E0B09]'
-                              : 'bg-[#2C2724] text-stone-300 hover:bg-[#D4AF37] hover:text-[#0E0B09]'
-                          }`}
+                          className={`w-full py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition ${isSelected
+                            ? 'bg-[#D4AF37] text-[#0E0B09]'
+                            : 'bg-[#2C2724] text-stone-300 hover:bg-[#D4AF37] hover:text-[#0E0B09]'
+                            }`}
                         >
                           {isSelected ? 'Selected / ተመርጧል ✓' : 'Add / ምረጥ +'}
                         </button>
@@ -1068,9 +1065,8 @@ export const BookAppointmentPage: React.FC = () => {
                     </div>
                   </div>
                   <ChevronDown
-                    className={`w-5 h-5 text-amber-800 dark:text-[#D4AF37] transition-transform duration-200 shrink-0 ${
-                      specialistDropdownOpen ? 'rotate-180' : ''
-                    }`}
+                    className={`w-5 h-5 text-amber-800 dark:text-[#D4AF37] transition-transform duration-200 shrink-0 ${specialistDropdownOpen ? 'rotate-180' : ''
+                      }`}
                   />
                 </button>
 
@@ -1094,11 +1090,10 @@ export const BookAppointmentPage: React.FC = () => {
                             setSelectedSpecialist(sp);
                             setSpecialistDropdownOpen(false);
                           }}
-                          className={`w-full text-left rounded-xl p-3 border transition-all flex items-center justify-between gap-3 cursor-pointer ${
-                            isSelected
-                              ? 'border-[#D4AF37] bg-[#F4EFE6] dark:bg-[#241E1A] ring-1 ring-[#D4AF37]/50'
-                              : 'border-transparent hover:bg-[#F4EFE6]/70 dark:hover:bg-[#0E0B09]/80 hover:border-[#EAE1D1] dark:hover:border-[#2C2724]'
-                          }`}
+                          className={`w-full text-left rounded-xl p-3 border transition-all flex items-center justify-between gap-3 cursor-pointer ${isSelected
+                            ? 'border-[#D4AF37] bg-[#F4EFE6] dark:bg-[#241E1A] ring-1 ring-[#D4AF37]/50'
+                            : 'border-transparent hover:bg-[#F4EFE6]/70 dark:hover:bg-[#0E0B09]/80 hover:border-[#EAE1D1] dark:hover:border-[#2C2724]'
+                            }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <div className="w-10 h-10 rounded-full bg-[#181412] dark:bg-[#2C2724] text-[#D4AF37] flex-shrink-0 flex items-center justify-center font-bold text-xs border border-[#D4AF37]/40">
@@ -1184,11 +1179,10 @@ export const BookAppointmentPage: React.FC = () => {
                         key={d.dateStr}
                         type="button"
                         onClick={() => setSelectedDate(d)}
-                        className={`flex-shrink-0 w-20 py-3 rounded-xl border text-center transition flex flex-col items-center justify-center cursor-pointer ${
-                          isSelected
-                            ? 'border-[#D4AF37] bg-[#FFFDFB] dark:bg-[#181412] ring-2 ring-[#D4AF37] shadow-md'
-                            : 'border-[#EAE1D1] dark:border-[#2C2724] bg-[#FFFDFB] dark:bg-[#181412] hover:border-[#D4AF37]/50'
-                        }`}
+                        className={`flex-shrink-0 w-20 py-3 rounded-xl border text-center transition flex flex-col items-center justify-center cursor-pointer ${isSelected
+                          ? 'border-[#D4AF37] bg-[#FFFDFB] dark:bg-[#181412] ring-2 ring-[#D4AF37] shadow-md'
+                          : 'border-[#EAE1D1] dark:border-[#2C2724] bg-[#FFFDFB] dark:bg-[#181412] hover:border-[#D4AF37]/50'
+                          }`}
                       >
                         <span className="text-[11px] uppercase tracking-wider text-stone-500 dark:text-stone-400 font-semibold">
                           {d.dayName}
@@ -1472,13 +1466,12 @@ export const BookAppointmentPage: React.FC = () => {
                       setSelectedBranch(b);
                       setShowBranchModal(false);
                     }}
-                    className={`p-4 rounded-xl border transition ${
-                      isClosed
-                        ? 'border-stone-800 bg-[#0E0B09]/60 opacity-60 cursor-not-allowed'
-                        : selectedBranch?.id === b.id
+                    className={`p-4 rounded-xl border transition ${isClosed
+                      ? 'border-stone-800 bg-[#0E0B09]/60 opacity-60 cursor-not-allowed'
+                      : selectedBranch?.id === b.id
                         ? 'border-[#D4AF37] bg-[#241E1A] ring-1 ring-[#D4AF37] cursor-pointer'
                         : 'border-stone-800 bg-[#0E0B09] hover:border-[#D4AF37]/50 cursor-pointer'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between font-bold text-sm text-stone-100">
                       <div className="flex items-center gap-2">

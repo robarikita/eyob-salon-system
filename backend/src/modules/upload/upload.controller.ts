@@ -5,7 +5,13 @@ import { AppError, UnauthorizedError } from "../../errors/AppError";
 import { logger } from "../../utils/logger";
 
 export class UploadController {
-  static async uploadImage(req: Request, res: Response, next: NextFunction): Promise<void> {
+  private static async handleCloudinaryUpload(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+    folder: string,
+    defaultFilename: string
+  ): Promise<void> {
     try {
       if (!req.user) {
         throw new UnauthorizedError();
@@ -32,7 +38,6 @@ export class UploadController {
       }
 
       const timestamp = Math.floor(Date.now() / 1000).toString();
-      const folder = "eyob-salon/services";
       const signature = crypto
         .createHash("sha1")
         .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
@@ -42,7 +47,7 @@ export class UploadController {
       const fileBlob = new Blob([new Uint8Array(req.file.buffer)], {
         type: req.file.mimetype || "image/jpeg",
       });
-      formData.append("file", fileBlob, req.file.originalname || "service-image.jpg");
+      formData.append("file", fileBlob, req.file.originalname || defaultFilename);
       formData.append("folder", folder);
       formData.append("api_key", apiKey);
       formData.append("timestamp", timestamp);
@@ -70,7 +75,7 @@ export class UploadController {
             status: response.status,
             body: rawText.slice(0, 500),
             cloudName,
-            apiKeyPrefix: apiKey.slice(0, 4),
+            folder,
           },
           "Cloudinary signed REST upload failed"
         );
@@ -91,5 +96,25 @@ export class UploadController {
     } catch (error) {
       next(error);
     }
+  }
+
+  static async uploadImage(req: Request, res: Response, next: NextFunction): Promise<void> {
+    return UploadController.handleCloudinaryUpload(
+      req,
+      res,
+      next,
+      "eyob-salon/services",
+      "service-image.jpg"
+    );
+  }
+
+  static async uploadReceipt(req: Request, res: Response, next: NextFunction): Promise<void> {
+    return UploadController.handleCloudinaryUpload(
+      req,
+      res,
+      next,
+      "eyob-salon/receipts",
+      "deposit-receipt.jpg"
+    );
   }
 }

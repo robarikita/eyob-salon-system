@@ -87,6 +87,26 @@ export const createReviewSchema = z.object({
   comment: z.string().max(1000).optional(),
 });
 
+export const submitReceiptSchema = z.object({
+  paymentMethod: z.enum(["CBE", "TELEBIRR", "AWASH", "CASH_AT_SALON"]),
+  transactionReference: z.string().trim().min(2, "Transaction reference is required").max(120),
+  receiptImageUrl: z.string().url("Valid receipt image URL is required"),
+});
+
+export const verifyReceiptSchema = z.object({
+  action: z.enum(["APPROVE", "REJECT"]),
+  reason: z.string().trim().max(500).optional(),
+});
+
+export const upsertPaymentAccountSchema = z.object({
+  provider: z.enum(["CBE", "TELEBIRR", "AWASH"]),
+  accountName: z.string().trim().min(2, "Account name is required").max(120),
+  accountNumber: z.string().trim().min(4, "Account number is required").max(60),
+  instructions: z.string().trim().max(500).optional().nullable(),
+  instructionsAm: z.string().trim().max(500).optional().nullable(),
+  isActive: z.boolean().optional(),
+});
+
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
 export type BookingItemInput = z.infer<typeof bookingItemInputSchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;

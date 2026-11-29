@@ -7,10 +7,39 @@ import { bookingRateLimiter } from "../../middleware/rateLimiter";
 // 1. Customer booking router
 export const customerBookingRouter = Router();
 
-// Availability query is public
+// Availability & Payment Accounts are public
 customerBookingRouter.get("/availability", BookingController.getAvailableSlots);
 customerBookingRouter.post("/availability/multi-service", BookingController.getMultiServiceAvailability);
 customerBookingRouter.get("/availability/multi-service", BookingController.getMultiServiceAvailability);
+customerBookingRouter.get("/payment-accounts", BookingController.getPaymentAccounts);
+
+customerBookingRouter.put(
+  "/payment-accounts",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN"),
+  BookingController.upsertPaymentAccount
+);
+
+customerBookingRouter.get(
+  "/admin/receipts",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN"),
+  BookingController.listAdminReceipts
+);
+
+customerBookingRouter.patch(
+  "/:id/verify-receipt",
+  authenticate,
+  authorize("OWNER", "BRANCH_ADMIN"),
+  BookingController.verifyReceipt
+);
+
+customerBookingRouter.post(
+  "/:id/submit-receipt",
+  authenticate,
+  authorize("CUSTOMER", "OWNER", "BRANCH_ADMIN"),
+  BookingController.submitReceipt
+);
 
 // Authenticated customer booking actions
 customerBookingRouter.post(

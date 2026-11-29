@@ -25,5 +25,8 @@ router.get("/governance", authorize("OWNER", "BRANCH_ADMIN"), AdminController.ge
 router.post("/governance/:id/review", authorize("OWNER"), AdminController.reviewGovernanceRequest);
 router.delete("/governance/:id", authorize("OWNER", "BRANCH_ADMIN"), AdminController.deleteGovernanceRequest);
 
+// 5. Business Intelligence & Revenue Analytics
+router.get("/analytics/bi", authorize("OWNER", "BRANCH_ADMIN"), AdminController.getBiAnalytics);
+
 export default router;
 

@@ -43,4 +43,12 @@ router.post(
   UploadController.uploadImage
 );
 
+router.post(
+  "/receipt",
+  authenticate,
+  authorize("CUSTOMER", "OWNER", "BRANCH_ADMIN"),
+  handleImageUploadMiddleware,
+  UploadController.uploadReceipt
+);
+
 export default router;

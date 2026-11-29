@@ -179,8 +179,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const navItems = [
     { label: 'Overview / አጠቃላይ', path: '/admin/employees/dashboard', icon: 'dashboard' },
+    ...(user?.role === 'OWNER' || user?.role === 'BRANCH_ADMIN'
+      ? [{ label: 'BI & Revenue / ገቢ እና ትንተና', path: '/owner/analytics', icon: 'monitoring' }]
+      : []),
     { label: 'Front Desk / መቀበያ', path: '/admin/operations', icon: 'desk' },
     { label: 'Appointments / ቀጠሮዎች', path: '/admin/appointments', icon: 'calendar_month' },
+    ...(user?.role === 'OWNER' || user?.role === 'BRANCH_ADMIN'
+      ? [{ label: 'Deposit Receipts / ደረሰኞች', path: '/admin/receipts', icon: 'receipt_long' }]
+      : []),
     { label: 'Clientele / ደንበኞች', path: '/admin/clientele', icon: 'group' },
     ...(hasPermission('manage_branches')
       ? [{ label: 'Branches / ቅርንጫፎች', path: '/admin/branches', icon: 'domain' }]
