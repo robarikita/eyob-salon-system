@@ -423,7 +423,7 @@ export const MyBookingsPage: React.FC = () => {
                               className="px-3 py-1.5 rounded border border-[#D4AF37]/50 text-[#D4AF37] hover:bg-[#D4AF37]/10 text-xs font-bold transition flex items-center gap-1"
                             >
                               <span className="material-symbols-outlined text-xs">star</span>
-                              <span>{isAm ? 'አስተያየት' : 'Review'}</span>
+                              <span>{isAm ? 'አስተያየት ስጥ' : 'Rate & Review'}</span>
                             </button>
                           )}
                         </div>

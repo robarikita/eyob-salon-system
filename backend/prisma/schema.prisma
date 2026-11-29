@@ -479,13 +479,23 @@ model Review {
   id            String      @id @default(uuid())
   rating        Int         // 1-5
   comment       String?
-  
+
   // Relations
   bookingItemId String      @unique
   bookingItem   BookingItem @relation(fields: [bookingItemId], references: [id], onDelete: Cascade)
+  bookingId     String?
+  customerId    String?
+  branchId      String?
+  serviceId     String?
+  employeeId    String?
 
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
+
+  @@index([branchId])
+  @@index([serviceId])
+  @@index([employeeId])
+  @@index([customerId])
 }
 
 model AuditLog {

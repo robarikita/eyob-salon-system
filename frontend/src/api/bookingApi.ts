@@ -365,16 +365,16 @@ export const bookingApi = {
   },
 
   /**
-   * Submit client review
+   * Submit client review (Epic 9)
    */
   async createReview(
     bookingItemId: string,
     data: { rating: number; comment?: string }
   ): Promise<any> {
-    const res = await fetch(`${API_BASE}/bookings/items/${bookingItemId}/review`, {
+    const res = await fetch(`${API_BASE}/reviews`, {
       method: 'POST',
       headers: getAuthHeaders(),
-      body: JSON.stringify(data),
+      body: JSON.stringify({ bookingItemId, ...data }),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => null);
