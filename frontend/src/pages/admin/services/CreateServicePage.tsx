@@ -384,11 +384,10 @@ export const CreateServicePage: React.FC = () => {
                           const file = e.target.files?.[0];
                           if (!file) return;
                           try {
-                            setErrorMsg('');
-                            const uploaded = await serviceApi.uploadServiceImage(file);
+                            const uploaded = await serviceApi.uploadImage(file);
                             setFormData((prev) => ({ ...prev, imageUrl: uploaded.url }));
                           } catch (err: any) {
-                            setErrorMsg(err.message || 'Image upload failed');
+                            alert(err.message || 'Image upload failed');
                           }
                         }}
                       />

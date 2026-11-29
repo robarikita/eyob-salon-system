@@ -133,7 +133,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLanguage(next);
   };
 
-  const t = (key: string, mode: 'bilingual' | 'current' = 'bilingual'): string => {
+  const t = (key: string, mode: 'bilingual' | 'current' = 'current'): string => {
     const entry = DICTIONARY[key];
     if (!entry) return key;
     if (mode === 'bilingual') {

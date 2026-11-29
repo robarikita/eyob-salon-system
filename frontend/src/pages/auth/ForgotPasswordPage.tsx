@@ -67,7 +67,9 @@ export const ForgotPasswordPage: React.FC = () => {
                 {successMessage}
               </p>
               <p className="text-[11px] text-[#D4AF37] leading-relaxed">
-                Check your email or SMS for reset instructions / የይለፍ ቃል ዳግም ማስጀመሪያ መመሪያዎችን በኢሜይልዎ ወይም በኤስኤምኤስ ይመልከቱ
+                {t('auth.forgotPassword') === 'የይለፍ ቃል ረሱ?'
+                  ? 'የይለፍ ቃል ዳግም ማስጀመሪያ መመሪያዎችን በኢሜይልዎ ወይም በኤስኤምኤስ ይመልከቱ'
+                  : 'Check your email or SMS for reset instructions.'}
               </p>
             </div>
           )}
@@ -97,7 +99,13 @@ export const ForgotPasswordPage: React.FC = () => {
                 disabled={loading}
                 className="w-full py-3 bg-[#D4AF37] hover:bg-[#C59A3F] disabled:opacity-50 text-black font-semibold rounded-lg text-sm tracking-wide transition-colors duration-200 mt-2 active:scale-[0.99] cursor-pointer"
               >
-                {loading ? 'Generating...' : 'Send Reset Link / የማስተካከያ አገናኝ ላክ'}
+                {loading
+                  ? t('auth.forgotPassword') === 'የይለፍ ቃል ረሱ?'
+                    ? 'በመላክ ላይ...'
+                    : 'Sending...'
+                  : t('auth.forgotPassword') === 'የይለፍ ቃል ረሱ?'
+                  ? 'የማስተካከያ አገናኝ ላክ'
+                  : 'Send Reset Link'}
               </button>
             </form>
           )}

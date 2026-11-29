@@ -161,7 +161,7 @@ export const ResetPasswordPage: React.FC = () => {
                   className="block text-xs uppercase tracking-wider text-[#B8ADA2] font-medium"
                   htmlFor="confirm-password"
                 >
-                  Confirm Password / የይለፍ ቃል አረጋግጥ
+                  {t('auth.resetPassword') === 'የይለፍ ቃል ቀይር' ? 'የይለፍ ቃል አረጋግጥ' : 'Confirm Password'}
                 </label>
                 <input
                   id="confirm-password"
@@ -180,7 +180,11 @@ export const ResetPasswordPage: React.FC = () => {
                 disabled={loading}
                 className="w-full py-3 bg-[#D4AF37] hover:bg-[#C59A3F] disabled:opacity-50 text-black font-semibold rounded-lg text-sm tracking-wide transition-colors duration-200 mt-2 active:scale-[0.99] cursor-pointer"
               >
-                {loading ? 'Updating Credentials...' : 'Save New Password / አዲስ የይለፍ ቃል መዝግብ'}
+                {loading
+                  ? 'Updating Credentials...'
+                  : t('auth.resetPassword') === 'የይለፍ ቃል ቀይር'
+                  ? 'አዲስ የይለፍ ቃል መዝግብ'
+                  : 'Save New Password'}
               </button>
             </form>
           )}

@@ -4,6 +4,7 @@ import { serviceApi, ServiceRitual } from '../../api/serviceApi';
 import { branchApi, BranchDTO } from '../../api/branchApi';
 import { employeeApi, Employee } from '../../api/employeeApi';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
 
 export interface SpecialistOption {
@@ -18,6 +19,8 @@ export const BookAppointmentPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const { language } = useLanguage();
+  const isAm = language === 'am';
 
   const [branches, setBranches] = useState<BranchDTO[]>([]);
   const [selectedBranch, setSelectedBranch] = useState<BranchDTO | null>(null);
@@ -87,7 +90,7 @@ export const BookAppointmentPage: React.FC = () => {
         setBranches(activeBranches);
 
         const queryParams = new URLSearchParams(location.search);
-        const branchParam = queryParams.get('branch')?.toLowerCase();
+        const branchParam = (queryParams.get('branchId') || queryParams.get('branch'))?.toLowerCase();
 
         let initialBranch: BranchDTO | undefined;
         if (branchParam && activeBranches.length > 0) {
@@ -135,10 +138,15 @@ export const BookAppointmentPage: React.FC = () => {
         const list = await serviceApi.listServices({ status: 'active', branchId: selectedBranch!.id });
         setServices(list);
 
-        // Pre-select saved or first service
+        // Pre-select URL ?serviceId= or saved or first service
+        const urlServiceId = new URLSearchParams(location.search).get('serviceId');
         const savedServicesRaw = sessionStorage.getItem('booking_services');
         let matchedServices: ServiceRitual[] = [];
-        if (savedServicesRaw) {
+        if (urlServiceId) {
+          const urlMatch = list.find((s) => s.id === urlServiceId);
+          if (urlMatch) matchedServices = [urlMatch];
+        }
+        if (matchedServices.length === 0 && savedServicesRaw) {
           try {
             const parsed = JSON.parse(savedServicesRaw);
             if (Array.isArray(parsed) && parsed.length > 0) {
@@ -353,7 +361,9 @@ export const BookAppointmentPage: React.FC = () => {
               >
                 <span className="material-symbols-outlined text-xs text-[#D4AF37]">location_on</span>
                 <span>{selectedBranch.name}</span>
-                <span className="text-[#D4AF37] text-[10px] ml-1 font-semibold">Change / ቀይር</span>
+                <span className="text-[#D4AF37] text-[10px] ml-1 font-semibold">
+                  {isAm ? 'ቀይር' : 'Change'}
+                </span>
               </button>
             ) : (
               <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded bg-[#181412] border border-[#3E342F] text-xs text-[#FAF7F2]">
@@ -369,7 +379,7 @@ export const BookAppointmentPage: React.FC = () => {
 
           <Link to="/my-bookings" className="hover:text-[#D4AF37] transition flex items-center gap-1.5 text-stone-300">
             <span className="material-symbols-outlined text-sm text-[#D4AF37]">bookmark_heart</span>
-            <span className="hidden md:inline">Bookings / ቀጠሮዎች</span>
+            <span className="hidden md:inline">{isAm ? 'ቀጠሮዎች' : 'Bookings'}</span>
           </Link>
 
           {isAuthenticated ? (
@@ -377,7 +387,7 @@ export const BookAppointmentPage: React.FC = () => {
               <Link
                 to="/account/profile"
                 className="flex items-center gap-2 text-stone-200 hover:text-[#D4AF37] transition"
-                title="Profile / መገለጫ"
+                title={isAm ? 'መገለጫ' : 'Profile'}
               >
                 <div className="w-8 h-8 rounded-full bg-[#2C2724] text-[#D4AF37] flex items-center justify-center font-bold text-xs border border-[#D4AF37]/40">
                   {customerInitials}
@@ -393,7 +403,7 @@ export const BookAppointmentPage: React.FC = () => {
                   navigate('/login');
                 }}
                 className="text-[11px] text-red-400 hover:text-red-300 p-1 rounded border border-red-900/50 hover:bg-red-950/30 flex items-center transition cursor-pointer"
-                title="Sign Out / ውጣ"
+                title={isAm ? 'ውጣ' : 'Sign Out'}
               >
                 <span className="material-symbols-outlined text-sm">logout</span>
               </button>
@@ -404,7 +414,7 @@ export const BookAppointmentPage: React.FC = () => {
               className="flex items-center gap-1 text-xs font-semibold text-[#D4AF37] px-3 py-1.5 rounded bg-[#181412] border border-[#D4AF37]/30 hover:border-[#D4AF37] transition"
             >
               <span className="material-symbols-outlined text-sm">login</span>
-              <span>Sign In / ግባ</span>
+              <span>{isAm ? 'ግባ' : 'Sign In'}</span>
             </Link>
           )}
         </nav>
@@ -448,15 +458,15 @@ export const BookAppointmentPage: React.FC = () => {
         <div className="max-w-7xl mx-auto flex items-center justify-between text-xs font-semibold">
           <div className="flex items-center gap-2 text-[#D4AF37]">
             <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0E0B09] flex items-center justify-center text-[11px] font-bold">1</span>
-            <span>Services / አገልግሎት</span>
+            <span>{isAm ? 'አገልግሎት' : 'Services'}</span>
           </div>
           <div className="flex items-center gap-2 text-stone-500">
             <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">2</span>
-            <span className="hidden sm:inline">Schedule / ሰዓት</span>
+            <span className="hidden sm:inline">{isAm ? 'ሰዓት' : 'Schedule'}</span>
           </div>
           <div className="flex items-center gap-2 text-stone-500">
             <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">3</span>
-            <span className="hidden sm:inline">Review / ማጠቃለያ</span>
+            <span className="hidden sm:inline">{isAm ? 'ማጠቃለያ' : 'Review'}</span>
           </div>
         </div>
       </div>
@@ -470,10 +480,10 @@ export const BookAppointmentPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 pb-2 border-b border-[#E5E2DD]">
               <div>
                 <span className="text-[10px] uppercase tracking-widest text-[#775A00] font-bold block mb-0.5">
-                  Menu / ዝርዝር
+                  {isAm ? 'ዝርዝር' : 'Menu'}
                 </span>
                 <h1 className="text-2xl lg:text-3xl font-serif text-[#1C1C19] font-bold">
-                  Services / አገልግሎቶች
+                  {isAm ? 'አገልግሎቶች' : 'Services'}
                 </h1>
               </div>
               {selectedBranch && (
@@ -504,7 +514,7 @@ export const BookAppointmentPage: React.FC = () => {
                 type="text"
                 value={searchRitualQuery}
                 onChange={(e) => setSearchRitualQuery(e.target.value)}
-                placeholder="Search / ፈልግ..."
+                placeholder={isAm ? 'ፈልግ...' : 'Search...'}
                 className="w-full bg-white border border-[#E5E2DD] rounded-xl pl-11 pr-10 py-2.5 text-sm text-[#1C1C19] placeholder:text-stone-400 focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] shadow-sm transition"
               />
               {searchRitualQuery && (
@@ -544,16 +554,20 @@ export const BookAppointmentPage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-xs font-bold text-[#D4AF37] uppercase tracking-wider block">
-                      Selected: {selectedServices.length} {selectedServices.length === 1 ? 'Service' : 'Services'} / {selectedServices.length} አገልግሎቶች
+                      {isAm
+                        ? `የተመረጠ፡ ${selectedServices.length} አገልግሎት`
+                        : `Selected: ${selectedServices.length} ${selectedServices.length === 1 ? 'Service' : 'Services'}`}
                     </span>
                     <span className="text-[11px] text-stone-300">
-                      Total: {totalDuration} min / ደቂቃ • {totalPrice.toLocaleString()} ETB
+                      {isAm
+                        ? `ጠቅላላ፡ ${totalDuration} ደቂቃ • ${totalPrice.toLocaleString()} ETB`
+                        : `Total: ${totalDuration} min • ${totalPrice.toLocaleString()} ETB`}
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] text-[#D4AF37] font-semibold hidden sm:inline">
-                    Multi-Service Sequencing / ተከታታይ ቀጠሮ
+                    {isAm ? 'ተከታታይ ቀጠሮ' : 'Multi-Service Sequencing'}
                   </span>
                   {selectedServices.length > 1 && (
                     <button
@@ -563,7 +577,7 @@ export const BookAppointmentPage: React.FC = () => {
                       }}
                       className="text-[10px] text-stone-400 hover:text-white px-2 py-1 rounded border border-[#2C2724] cursor-pointer"
                     >
-                      Reset / አጽዳ
+                      {isAm ? 'አጽዳ' : 'Reset'}
                     </button>
                   )}
                 </div>
@@ -574,11 +588,11 @@ export const BookAppointmentPage: React.FC = () => {
             {loading ? (
               <div className="py-16 text-center text-stone-500 flex flex-col items-center gap-3">
                 <div className="w-8 h-8 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs tracking-wider uppercase">Loading / በመጫን ላይ...</span>
+                <span className="text-xs tracking-wider uppercase">{isAm ? 'በመጫን ላይ...' : 'Loading...'}</span>
               </div>
             ) : filteredServices.length === 0 ? (
               <div className="py-12 text-center text-xs text-stone-500 bg-white rounded-xl border border-[#E5E2DD] p-6">
-                No active services available / ምንም አገልግሎት የለም
+                {isAm ? 'ምንም አገልግሎት የለም' : 'No active services available'}
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -588,8 +602,8 @@ export const BookAppointmentPage: React.FC = () => {
                   const duration = srv.effectiveDuration !== undefined ? srv.effectiveDuration : srv.durationMinutes;
                   const isUnavailableAtBranch = srv.available === false || srv.isAvailable === false || srv.isAvailableAtSelectedBranch === false;
 
-                  const displayName = (srv.nameAm || srv.amharicName)
-                    ? `${srv.name} / ${srv.nameAm || srv.amharicName}`
+                  const displayName = isAm && (srv.nameAm || srv.amharicName)
+                    ? (srv.nameAm || srv.amharicName)
                     : srv.name;
 
                   return (

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Navbar } from '../components/home/Navbar';
 import { HeroSection } from '../components/home/HeroSection';
-import { ValuePropsBanner } from '../components/home/ValuePropsBanner';
 import { ServicesSection } from '../components/home/ServicesSection';
 import { TeamSection } from '../components/home/TeamSection';
 import { LocationsSection } from '../components/home/LocationsSection';
@@ -36,10 +35,7 @@ export const HomePage: React.FC = () => {
       {/* 2. Luxury Hero Section */}
       <HeroSection onBookClick={scrollToBooking} />
 
-      {/* 3. Value Propositions Banner */}
-      <ValuePropsBanner />
-
-      {/* 4. Services Section */}
+      {/* 3. Services Section */}
       <ServicesSection onSelectService={handleSelectService} />
 
       {/* 5. Master Stylists / Team Section */}
