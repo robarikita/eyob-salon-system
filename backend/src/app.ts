@@ -18,6 +18,7 @@ import {
 import adminRoutes from "./modules/admin/admin.routes";
 import customerRoutes from "./modules/customer/customer.routes";
 import notificationRoutes from "./modules/notification/notification.routes";
+import uploadRoutes from "./modules/upload/upload.routes";
 
 const app = express();
 
@@ -93,6 +94,7 @@ app.use("/api/v1/admin/appointments", adminAppointmentRouter);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/customers", customerRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/uploads", uploadRoutes);
 
 // Error Handler
 app.use(errorHandler);

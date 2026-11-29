@@ -370,15 +370,37 @@ export const CreateServicePage: React.FC = () => {
 
                 <div className="md:col-span-7 flex flex-col gap-3">
                   <label className="text-xs uppercase text-on-surface-variant tracking-wider font-semibold">
-                    Hero Image URL
+                    Upload Service Image (Cloudinary) or Paste URL
                   </label>
-                  <input
-                    type="text"
-                    value={formData.imageUrl || ''}
-                    onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary shadow-inner"
-                    placeholder="https://images.unsplash.com/..."
-                  />
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <label className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#D4AF37] hover:bg-[#C59A3F] text-[#0E0B09] text-xs font-bold cursor-pointer transition shrink-0">
+                      <span className="material-symbols-outlined text-sm">cloud_upload</span>
+                      <span>Choose Image</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            setErrorMsg('');
+                            const uploaded = await serviceApi.uploadServiceImage(file);
+                            setFormData((prev) => ({ ...prev, imageUrl: uploaded.url }));
+                          } catch (err: any) {
+                            setErrorMsg(err.message || 'Image upload failed');
+                          }
+                        }}
+                      />
+                    </label>
+                    <input
+                      type="text"
+                      value={formData.imageUrl || ''}
+                      onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
+                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-surface-container-low text-on-surface text-xs focus:outline-none focus:ring-2 focus:ring-primary shadow-inner"
+                      placeholder="https://res.cloudinary.com/..."
+                    />
+                  </div>
 
                   {/* Preset quick picks */}
                   <div className="flex flex-col gap-1.5">

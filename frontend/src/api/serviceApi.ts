@@ -1092,7 +1092,7 @@ export const serviceApi = {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const res = await fetch(`${API_BASE}/services/upload-image`, {
+    const res = await fetch(`${API_BASE}/uploads/image`, {
       method: 'POST',
       headers,
       body: formData,

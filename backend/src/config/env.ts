@@ -14,6 +14,9 @@ const envSchema = z.object({
   JWT_SECRET: z.string().default(DEV_FALLBACK_JWT_SECRET),
   CHAPA_SECRET_KEY: z.string().default(""),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  CLOUDINARY_CLOUD_NAME: z.string().default(""),
+  CLOUDINARY_API_KEY: z.string().default(""),
+  CLOUDINARY_API_SECRET: z.string().default(""),
 });
 
 const _env = envSchema.safeParse(process.env);
@@ -33,6 +36,9 @@ export const env = _env.success
       JWT_SECRET: process.env.JWT_SECRET || DEV_FALLBACK_JWT_SECRET,
       CHAPA_SECRET_KEY: process.env.CHAPA_SECRET_KEY || "",
       CORS_ORIGIN: process.env.CORS_ORIGIN || "http://localhost:5173",
+      CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
+      CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
+      CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
     };
 
 if (process.env.NODE_ENV === "production") {
