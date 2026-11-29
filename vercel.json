@@ -4,11 +4,14 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "api/index.ts"
+      "entrypoint": "api/index.ts",
+      "buildCommand": "npm run build"
     },
     "frontend": {
       "root": "frontend",
-      "framework": "vite"
+      "framework": "vite",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
     }
   },
   "rewrites": [
