@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
@@ -174,9 +175,9 @@ export const CustomerProfilePage: React.FC = () => {
             <button
               type="button"
               onClick={handleSignOut}
-              className="text-xs font-medium text-red-400 hover:text-red-300 px-3 py-1.5 rounded-lg border border-red-900/60 hover:bg-red-950/30 flex items-center gap-1.5 transition-colors"
+              className="text-xs font-medium text-red-400 hover:text-red-300 px-3 py-1.5 rounded-lg border border-red-900/60 hover:bg-red-950/30 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">logout</span>
+              <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">{t('actions.signOut')}</span>
             </button>
           </div>
@@ -444,9 +445,10 @@ export const CustomerProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-5 py-2.5 rounded-xl border border-red-900/60 text-red-400 hover:text-red-300 hover:border-red-700/80 hover:bg-red-950/20 text-xs font-semibold uppercase tracking-wider transition-all"
+                className="px-5 py-2.5 rounded-xl border border-red-900/60 text-red-400 hover:text-red-300 hover:border-red-700/80 hover:bg-red-950/20 text-xs font-semibold uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer"
               >
-                {t('actions.signOut')}
+                <LogOut className="w-4 h-4" />
+                <span>{t('actions.signOut')}</span>
               </button>
               <button
                 type="submit"

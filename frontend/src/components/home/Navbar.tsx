@@ -1,21 +1,34 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../common/LanguageToggle';
+import { getInitials } from '../../utils/getInitials';
 
 interface NavbarProps {
   onBookClick?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const { language } = useLanguage();
   const isAm = language === 'am';
-  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  const userInitials = getInitials(
+    user?.firstName,
+    user?.lastName,
+    user?.email || user?.phone
+  );
+  const profilePath =
+    user?.role === 'EMPLOYEE'
+      ? '/staff/dashboard'
+      : user?.role === 'OWNER' || user?.role === 'BRANCH_ADMIN'
+      ? '/admin/appointments'
+      : '/account/profile';
 
   const navLinks = [
     { name: isAm ? 'መነሻ' : 'Home', href: '#', active: true },
@@ -160,31 +173,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
             <LanguageToggle />
           </div>
 
-          {/* Account / Sign In & Sign Out */}
+          {/* Account / Sign In */}
           {isAuthenticated ? (
-            <div className="flex items-center gap-2">
-              <Link
-                to={user?.role === 'EMPLOYEE' ? '/staff/dashboard' : user?.role === 'OWNER' || user?.role === 'BRANCH_ADMIN' ? '/admin/appointments' : '/account/profile'}
-                className="text-stone-200 hover:text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#181412] border border-brand-gold/20 transition-colors"
-              >
-                <span className="material-symbols-outlined text-[17px] text-brand-gold">account_circle</span>
-                <span className="max-w-[140px] truncate">
-                  {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email || user?.phone || ''}
-                </span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  logout();
-                  navigate('/login');
-                }}
-                className="text-xs font-medium text-red-400 hover:text-red-300 px-2.5 py-1.5 rounded-lg border border-red-900/60 hover:bg-red-950/30 flex items-center gap-1 transition-colors"
-                title={isAm ? 'ውጣ' : 'Sign Out'}
-              >
-                <span className="material-symbols-outlined text-[16px]">logout</span>
-                <span className="hidden xl:inline">{isAm ? 'ውጣ' : 'Sign Out'}</span>
-              </button>
-            </div>
+            <Link
+              to={profilePath}
+              className="text-stone-200 hover:text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#181412] border border-brand-gold/25 transition-colors"
+              title={isAm ? 'መገለጫ' : 'Profile'}
+            >
+              <span className="material-symbols-outlined text-[18px] text-brand-gold">account_circle</span>
+              <span className="tracking-widest font-bold text-brand-gold">{userInitials}</span>
+            </Link>
           ) : (
             <Link
               to="/login"
@@ -206,19 +204,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
           {/* Mobile Hamburger Button */}
           <button
             type="button"
-            aria-label="Toggle navigation menu"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden p-2 text-brand-gold hover:text-brand-gold-light focus:outline-none"
           >
-            {mobileMenuOpen ? (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="M6 18L18 6M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            ) : (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            )}
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
       </div>
@@ -245,11 +236,38 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
                 {link.active && <span className="w-2 h-2 rounded-full bg-brand-gold"></span>}
               </a>
             ))}
+            {isAuthenticated && (
+              <>
+                <Link
+                  to="/my-bookings"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2 text-base font-medium text-stone-300 hover:text-brand-gold transition-colors"
+                >
+                  {isAm ? 'ቀጠሮዎቼ' : 'My Bookings'}
+                </Link>
+                <Link
+                  to={profilePath}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-2 text-base font-medium text-stone-300 hover:text-brand-gold transition-colors"
+                >
+                  {isAm ? 'መገለጫ' : 'Profile'}
+                </Link>
+              </>
+            )}
           </nav>
           <div className="pt-3 border-t border-stone-800 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <LanguageToggle />
-              {!isAuthenticated && (
+              {isAuthenticated ? (
+                <Link
+                  to={profilePath}
+                  className="text-stone-200 text-xs font-semibold uppercase tracking-wider flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#181412] border border-brand-gold/25"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <span className="material-symbols-outlined text-[18px] text-brand-gold">account_circle</span>
+                  <span className="tracking-widest font-bold text-brand-gold">{userInitials}</span>
+                </Link>
+              ) : (
                 <Link
                   to="/login"
                   className="text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
@@ -261,37 +279,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
               )}
             </div>
 
-            {isAuthenticated && (
-              <div className="flex items-center justify-between p-2 rounded-lg bg-[#181412] border border-brand-gold/20">
-                <Link
-                  to={user?.role === 'EMPLOYEE' ? '/staff/dashboard' : user?.role === 'OWNER' || user?.role === 'BRANCH_ADMIN' ? '/admin/appointments' : '/account/profile'}
-                  className="text-stone-200 text-xs font-semibold uppercase tracking-wider flex items-center gap-2"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  <span className="material-symbols-outlined text-[18px] text-brand-gold">account_circle</span>
-                  <span>{user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : user?.email || user?.phone || ''}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    logout();
-                    navigate('/login');
-                  }}
-                  className="text-xs font-semibold text-red-400 hover:text-red-300 px-2.5 py-1 rounded border border-red-900/60 hover:bg-red-950/30 flex items-center gap-1"
-                >
-                  <span className="material-symbols-outlined text-sm">logout</span>
-                  <span>{isAm ? 'ውጣ' : 'Sign Out'}</span>
-                </button>
-              </div>
-            )}
-
             <Link
               to="/book"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full inline-flex items-center justify-center px-6 py-3 rounded-full text-sm font-semibold text-stone-950 gold-gradient-btn tracking-wide"
             >
-              Book Appointment
+              {isAm ? 'ቀጠሮ ይያዙ' : 'Book Appointment'}
             </Link>
           </div>
         </div>
