@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { PasswordInput } from '../../components/ui/PasswordInput';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 import { authApi } from '../../api/authApi';
 
 type RoleTab = 'CUSTOMER' | 'EMPLOYEE' | 'BRANCH_ADMIN' | 'OWNER';
@@ -16,7 +18,6 @@ export const LoginPage: React.FC = () => {
   const [selectedRole, setSelectedRole] = useState<RoleTab>('CUSTOMER');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -227,27 +228,14 @@ export const LoginPage: React.FC = () => {
                   {t('auth.forgotPassword')}
                 </Link>
               </div>
-              <div className="relative flex items-center">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  required
-                  className="w-full pl-4 pr-11 py-3 rounded-lg bg-[#0E0B09] border border-[#3A332C] text-[#EDE8E3] placeholder-[#5C534B] text-sm focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
-                />
-                <button
-                  type="button"
-                  aria-label="Toggle password visibility"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 text-[#80756B] hover:text-[#D4AF37] transition-colors p-1 flex items-center justify-center focus:outline-none"
-                >
-                  <span className="material-symbols-outlined text-lg">
-                    {showPassword ? 'visibility_off' : 'visibility'}
-                  </span>
-                </button>
-              </div>
+              <PasswordInput
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
+                required
+                className="w-full pl-4 py-3 rounded-lg bg-[#0E0B09] border border-[#3A332C] text-[#EDE8E3] placeholder-[#5C534B] text-sm focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
+              />
             </div>
 
             {/* Submit Button */}
@@ -259,6 +247,15 @@ export const LoginPage: React.FC = () => {
               {loading ? '...' : t('auth.signIn')}
             </button>
           </form>
+
+          {selectedRole === 'CUSTOMER' && (
+            <div className="mt-4">
+              <GoogleAuthButton
+                onSuccess={(loggedInUser) => redirectAfterLogin(loggedInUser.role)}
+                onError={(msg) => setError(msg)}
+              />
+            </div>
+          )}
 
           {/* Bottom Register Link */}
           <div className="mt-8 text-center">

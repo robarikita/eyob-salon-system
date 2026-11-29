@@ -3,9 +3,10 @@ import prisma from "../../utils/prisma";
 import { hashPassword, comparePassword } from "../../utils/password";
 import { generateTokens, verifyToken, TokenPayload } from "../../utils/jwt";
 import { ValidationError, UnauthorizedError, ConflictError } from "../../errors/AppError";
+import { env } from "../../config/env";
 import { logger } from "../../utils/logger";
 import { z } from "zod";
-import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "./auth.schema";
+import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, googleAuthSchema } from "./auth.schema";
 
 type RegisterInput = z.infer<typeof registerSchema>;
 type LoginInput = z.infer<typeof loginSchema>;
@@ -34,10 +35,22 @@ export class AuthService {
 
     const hashedPassword = await hashPassword(data.password);
 
+    let resolvedFirstName = data.firstName.trim();
+    let resolvedLastName = (data.lastName || "").trim();
+    if (!resolvedLastName) {
+      const parts = resolvedFirstName.split(/\s+/);
+      if (parts.length > 1) {
+        resolvedFirstName = parts[0];
+        resolvedLastName = parts.slice(1).join(" ");
+      } else {
+        resolvedLastName = "Customer";
+      }
+    }
+
     const user = await prisma.user.create({
       data: {
-        firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
+        firstName: resolvedFirstName,
+        lastName: resolvedLastName,
         email: data.email && data.email.trim() !== "" ? data.email.toLowerCase().trim() : null,
         phone: data.phone.trim(),
         password: hashedPassword,
@@ -240,6 +253,75 @@ export class AuthService {
     return {
       message: "Password has been successfully reset. Please log in with your new credentials.",
     };
+  }
+
+  static async googleAuth(data: z.infer<typeof googleAuthSchema>) {
+    let profile: { email?: string; given_name?: string; family_name?: string; name?: string; aud?: string; email_verified?: string | boolean } = {};
+
+    if (data.credential) {
+      const tokenInfoRes = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(data.credential)}`
+      );
+      if (!tokenInfoRes.ok) {
+        throw new UnauthorizedError("Invalid Google ID token");
+      }
+      profile = (await tokenInfoRes.json()) as any;
+      if (env.GOOGLE_CLIENT_ID && profile.aud !== env.GOOGLE_CLIENT_ID) {
+        throw new UnauthorizedError("Google token audience mismatch");
+      }
+    } else if (data.accessToken) {
+      const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+        headers: { Authorization: `Bearer ${data.accessToken}` },
+      });
+      if (!userInfoRes.ok) {
+        throw new UnauthorizedError("Invalid Google access token");
+      }
+      profile = (await userInfoRes.json()) as any;
+    }
+
+    const email = profile.email?.toLowerCase().trim();
+    if (!email) {
+      throw new ValidationError("Google account did not provide an email address");
+    }
+
+    let user = await prisma.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" } },
+    });
+
+    if (!user) {
+      const nameParts = (profile.name || "").trim().split(/\s+/);
+      const firstName = (profile.given_name || nameParts[0] || "Eyob").trim();
+      const lastName = (profile.family_name || nameParts.slice(1).join(" ") || "Guest").trim();
+      const randomPassword = await hashPassword(crypto.randomBytes(24).toString("hex"));
+      const uniquePlaceholderPhone = `+25100${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 89)}`;
+
+      user = await prisma.user.create({
+        data: {
+          firstName,
+          lastName,
+          email,
+          phone: uniquePlaceholderPhone,
+          password: randomPassword,
+          role: "CUSTOMER",
+          branchId: null,
+        },
+      });
+    }
+
+    const payload: TokenPayload = {
+      id: user.id,
+      role: user.role,
+      branchId: user.branchId,
+      phoneNumber: user.phone,
+      tokenVersion: user.tokenVersion,
+    };
+
+    const tokens = generateTokens(payload);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password: _p, ...userWithoutPassword } = user;
+    const permissions = await AuthService.getUserPermissions(user);
+
+    return { user: { ...userWithoutPassword, permissions }, tokens };
   }
 
   static async getMe(userId: string) {

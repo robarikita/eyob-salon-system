@@ -17,6 +17,7 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().default(""),
   CLOUDINARY_API_KEY: z.string().default(""),
   CLOUDINARY_API_SECRET: z.string().default(""),
+  GOOGLE_CLIENT_ID: z.string().default(""),
 });
 
 const _env = envSchema.safeParse(process.env);
@@ -39,6 +40,7 @@ export const env = _env.success
       CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || "",
       CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || "",
       CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || "",
+      GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || "",
     };
 
 if (process.env.NODE_ENV === "production") {

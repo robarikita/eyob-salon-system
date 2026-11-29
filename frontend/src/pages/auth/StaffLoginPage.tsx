@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { PasswordInput } from '../../components/ui/PasswordInput';
 import { authApi } from '../../api/authApi';
 
 export const StaffLoginPage: React.FC = () => {
@@ -97,19 +98,16 @@ export const StaffLoginPage: React.FC = () => {
               >
                 {t('auth.pin')}
               </label>
-              <div className="relative flex items-center">
-                <input
-                  id="pin-input"
-                  type="password"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  inputMode="numeric"
-                  maxLength={12}
-                  placeholder="••••"
-                  required
-                  className="w-full h-12 px-4 rounded-lg bg-black/40 border border-stone-800 text-stone-100 placeholder:text-stone-600 tracking-[0.3em] focus:outline-none focus:border-[#D4AF37] transition-colors text-lg"
-                />
-              </div>
+              <PasswordInput
+                id="pin-input"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                inputMode="numeric"
+                maxLength={12}
+                placeholder="••••"
+                required
+                className="w-full h-12 px-4 rounded-lg bg-black/40 border border-stone-800 text-stone-100 placeholder:text-stone-600 tracking-[0.3em] focus:outline-none focus:border-[#D4AF37] transition-colors text-lg"
+              />
             </div>
 
             {/* Field 3: Workstation */}

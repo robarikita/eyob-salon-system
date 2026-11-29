@@ -4,6 +4,7 @@ import { bookingApi, BookingDTO } from '../../api/bookingApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { formatEthiopianTime } from '../../utils/ethiopianTime';
 
 export const MyBookingsPage: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -270,10 +271,7 @@ export const MyBookingsPage: React.FC = () => {
                 day: 'numeric',
                 year: 'numeric',
               });
-              const timeStr = dateObj.toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              });
+              const timeStr = formatEthiopianTime(dateObj, language);
 
               const isUpcoming = b.status === 'CONFIRMED' || b.status === 'PENDING_PAYMENT';
               const isCompleted = b.status === 'COMPLETED';

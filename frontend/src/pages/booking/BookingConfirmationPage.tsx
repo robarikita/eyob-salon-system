@@ -4,6 +4,7 @@ import { bookingApi, BookingDTO } from '../../api/bookingApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { formatEthiopianTime } from '../../utils/ethiopianTime';
 
 export const BookingConfirmationPage: React.FC = () => {
   const { reference } = useParams<{ reference: string }>();
@@ -59,10 +60,7 @@ export const BookingConfirmationPage: React.FC = () => {
     : isAm ? 'የተረጋገጠ ቀን' : 'Confirmed Schedule';
 
   const timeFormatted = firstItem?.startTime
-    ? new Date(firstItem.startTime).toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }) + ' (EAT)'
+    ? formatEthiopianTime(firstItem.startTime, language)
     : isAm ? 'የተረጋገጠ ሰዓት' : 'Confirmed Window';
 
   const totalAmount = Number(booking?.totalAmount || firstItem?.priceSnapshot || 0);

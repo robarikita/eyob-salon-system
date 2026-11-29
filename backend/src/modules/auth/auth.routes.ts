@@ -7,6 +7,7 @@ const router = Router();
 
 router.post("/register", generalAuthRateLimiter, AuthController.register);
 router.post("/login", loginRateLimiter, AuthController.login);
+router.post("/google", generalAuthRateLimiter, AuthController.googleAuth);
 router.post("/forgot-password", generalAuthRateLimiter, AuthController.forgotPassword);
 router.post("/reset-password", generalAuthRateLimiter, AuthController.resetPassword);
 router.post("/refresh", AuthController.refresh);

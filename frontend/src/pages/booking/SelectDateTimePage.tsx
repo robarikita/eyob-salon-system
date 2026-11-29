@@ -4,11 +4,14 @@ import { bookingApi, MultiServiceChainOptionDTO } from '../../api/bookingApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { BookingStepper } from '../../components/booking/BookingStepper';
+import { formatEthiopianTime, formatEthiopianTimeRange } from '../../utils/ethiopianTime';
 
 export const SelectDateTimePage: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isAm = language === 'am';
 
   // Retrieve previous wizard choices from sessionStorage
   const branchData = sessionStorage.getItem('booking_branch');
@@ -56,11 +59,30 @@ export const SelectDateTimePage: React.FC = () => {
     };
   });
 
-  const [selectedDate, setSelectedDate] = useState(dates[0]); // Today by default (enables same-day booking)
+  const [selectedDate, setSelectedDate] = useState(() => {
+    try {
+      const savedDate = sessionStorage.getItem('booking_date');
+      if (savedDate) {
+        const parsed = JSON.parse(savedDate);
+        const found = dates.find((d) => d.dateStr === parsed.dateStr);
+        if (found) return found;
+      }
+    } catch {
+      // ignore
+    }
+    return dates[0];
+  });
   const [slots, setSlots] = useState<string[]>([]);
   const [chainOptions, setChainOptions] = useState<MultiServiceChainOptionDTO[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState<string>('');
+  const [selectedSlot, setSelectedSlot] = useState<string>(() => sessionStorage.getItem('booking_slot') || '');
   const [loading, setLoading] = useState(false);
+
+  const persistScheduleState = () => {
+    sessionStorage.setItem('booking_date', JSON.stringify(selectedDate));
+    if (selectedSlot) {
+      sessionStorage.setItem('booking_slot', selectedSlot);
+    }
+  };
 
   useEffect(() => {
     async function loadSlots() {
@@ -217,27 +239,8 @@ export const SelectDateTimePage: React.FC = () => {
         </div>
       </header>
 
-      {/* 2. Step Progress Bar */}
-      <div className="bg-[#181412] text-[#FAF7F2] border-b border-[#2C2724] px-4 lg:px-12 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-stone-400">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">✓</span>
-            <span className="hidden sm:inline">{t('book.step1')}</span>
-          </div>
-          <div className="flex items-center gap-2 text-[#D4AF37] font-semibold">
-            <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0E0B09] flex items-center justify-center text-[11px] font-bold">2</span>
-            <span>{t('book.step2')}</span>
-          </div>
-          <div className="flex items-center gap-2 text-stone-500">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">3</span>
-            <span className="hidden sm:inline">{t('book.step3')}</span>
-          </div>
-          <div className="flex items-center gap-2 text-stone-500">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">4</span>
-            <span className="hidden sm:inline">{t('book.step4')}</span>
-          </div>
-        </div>
-      </div>
+      {/* 2. Sticky Interactive Booking Stepper */}
+      <BookingStepper currentStep={2} onBeforeNavigate={persistScheduleState} />
 
       {/* 3. Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -308,9 +311,9 @@ export const SelectDateTimePage: React.FC = () => {
                 {morningSlots.length > 0 && (
                   <div>
                     <span className="text-[11px] uppercase tracking-wider text-stone-400 font-bold block mb-2">
-                      Morning (Before 12:00 PM) / ጥዋት
+                      {isAm ? 'ጠዋት (ከምሳ በፊት)' : 'Morning (Before 12:00 PM)'}
                     </span>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {morningSlots.map((slot) => {
                         const isSelected = selectedSlot === slot;
                         return (
@@ -318,14 +321,14 @@ export const SelectDateTimePage: React.FC = () => {
                             key={slot}
                             type="button"
                             onClick={() => setSelectedSlot(slot)}
-                            className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                            className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                               isSelected
                                 ? 'border-[#D4AF37] bg-[#181412] text-[#D4AF37] shadow'
                                 : 'border-[#E5E2DD] bg-white text-stone-700 hover:border-[#D4AF37]/50'
                             }`}
                           >
                             <span className="material-symbols-outlined text-xs">schedule</span>
-                            {slot}
+                            <span>{formatEthiopianTime(slot, language)}</span>
                           </button>
                         );
                       })}
@@ -336,9 +339,9 @@ export const SelectDateTimePage: React.FC = () => {
                 {afternoonSlots.length > 0 && (
                   <div>
                     <span className="text-[11px] uppercase tracking-wider text-stone-400 font-bold block mb-2">
-                      Afternoon (12:00 PM – 4:00 PM) / ከሰዓት
+                      {isAm ? 'ከሰዓት' : 'Afternoon (12:00 PM – 4:00 PM)'}
                     </span>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {afternoonSlots.map((slot) => {
                         const isSelected = selectedSlot === slot;
                         return (
@@ -346,14 +349,14 @@ export const SelectDateTimePage: React.FC = () => {
                             key={slot}
                             type="button"
                             onClick={() => setSelectedSlot(slot)}
-                            className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                            className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                               isSelected
                                 ? 'border-[#D4AF37] bg-[#181412] text-[#D4AF37] shadow'
                                 : 'border-[#E5E2DD] bg-white text-stone-700 hover:border-[#D4AF37]/50'
                             }`}
                           >
                             <span className="material-symbols-outlined text-xs">schedule</span>
-                            {slot}
+                            <span>{formatEthiopianTime(slot, language)}</span>
                           </button>
                         );
                       })}
@@ -364,9 +367,9 @@ export const SelectDateTimePage: React.FC = () => {
                 {eveningSlots.length > 0 && (
                   <div>
                     <span className="text-[11px] uppercase tracking-wider text-stone-400 font-bold block mb-2">
-                      Evening (After 4:00 PM) / ማታ
+                      {isAm ? 'ማታ' : 'Evening (After 4:00 PM)'}
                     </span>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {eveningSlots.map((slot) => {
                         const isSelected = selectedSlot === slot;
                         return (
@@ -374,14 +377,14 @@ export const SelectDateTimePage: React.FC = () => {
                             key={slot}
                             type="button"
                             onClick={() => setSelectedSlot(slot)}
-                            className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer ${
+                            className={`py-2.5 px-3 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                               isSelected
                                 ? 'border-[#D4AF37] bg-[#181412] text-[#D4AF37] shadow'
                                 : 'border-[#E5E2DD] bg-white text-stone-700 hover:border-[#D4AF37]/50'
                             }`}
                           >
                             <span className="material-symbols-outlined text-xs">schedule</span>
-                            {slot}
+                            <span>{formatEthiopianTime(slot, language)}</span>
                           </button>
                         );
                       })}
@@ -394,10 +397,10 @@ export const SelectDateTimePage: React.FC = () => {
                   <div className="mt-8 p-5 rounded-xl bg-white border border-[#E5E2DD] shadow-sm">
                     <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#F0EDE9]">
                       <span className="text-[10px] uppercase tracking-wider text-[#775A00] font-bold">
-                        Consecutive Schedule / ተከታታይ ሰዓታት ({matchingChain.totalDurationMinutes} min)
+                        {isAm ? `ተከታታይ ሰዓታት (${matchingChain.totalDurationMinutes} ደቂቃ)` : `Consecutive Schedule (${matchingChain.totalDurationMinutes} min)`}
                       </span>
                       <span className="text-xs font-bold text-[#D4AF37] font-mono">
-                        {matchingChain.chainStartTime} – {matchingChain.chainEndTime}
+                        {formatEthiopianTimeRange(matchingChain.chainStartTime, matchingChain.chainEndTime, language)}
                       </span>
                     </div>
                     <div className="space-y-2.5">
@@ -409,15 +412,15 @@ export const SelectDateTimePage: React.FC = () => {
                             </span>
                             <div>
                               <span className="font-bold text-[#1C1C19] block text-sm">
-                                {st.serviceNameAm ? `${st.serviceName} / ${st.serviceNameAm}` : st.serviceName}
+                                {isAm && st.serviceNameAm ? st.serviceNameAm : st.serviceName}
                               </span>
                               <span className="text-stone-500 text-[11px]">
-                                Specialist: {st.employeeName} • {st.durationMinutes} min
+                                {st.employeeName} • {st.durationMinutes} {isAm ? 'ደቂቃ' : 'min'}
                               </span>
                             </div>
                           </div>
                           <span className="font-mono font-bold text-[#775A00] bg-white px-2.5 py-1 rounded border border-[#E5E2DD] text-xs">
-                            {st.startTime} – {st.endTime}
+                            {formatEthiopianTimeRange(st.startTime, st.endTime, language)}
                           </span>
                         </div>
                       ))}

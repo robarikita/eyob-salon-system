@@ -6,6 +6,7 @@ import { employeeApi, Employee } from '../../api/employeeApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { BookingStepper } from '../../components/booking/BookingStepper';
 
 export interface SpecialistOption {
   id: string;
@@ -453,23 +454,25 @@ export const BookAppointmentPage: React.FC = () => {
         </div>
       )}
 
-      {/* 3. Steps Progress Bar */}
-      <div className="bg-[#181412] text-[#FAF7F2] border-b border-[#2C2724] px-4 lg:px-12 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs font-semibold">
-          <div className="flex items-center gap-2 text-[#D4AF37]">
-            <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0E0B09] flex items-center justify-center text-[11px] font-bold">1</span>
-            <span>{isAm ? 'አገልግሎት' : 'Services'}</span>
-          </div>
-          <div className="flex items-center gap-2 text-stone-500">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">2</span>
-            <span className="hidden sm:inline">{isAm ? 'ሰዓት' : 'Schedule'}</span>
-          </div>
-          <div className="flex items-center gap-2 text-stone-500">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">3</span>
-            <span className="hidden sm:inline">{isAm ? 'ማጠቃለያ' : 'Review'}</span>
-          </div>
-        </div>
-      </div>
+      {/* 3. Sticky Interactive Booking Stepper */}
+      <BookingStepper
+        currentStep={1}
+        onBeforeNavigate={() => {
+          if (selectedBranch) sessionStorage.setItem('booking_branch', JSON.stringify(selectedBranch));
+          if (selectedServices.length > 0) {
+            sessionStorage.setItem('booking_services', JSON.stringify(selectedServices));
+            sessionStorage.setItem('booking_service', JSON.stringify(selectedServices[0]));
+          }
+          sessionStorage.setItem(
+            'eyob_booking_draft',
+            JSON.stringify({
+              branch: selectedBranch,
+              services: selectedServices,
+              specialistId: selectedSpecialist.id,
+            })
+          );
+        }}
+      />
 
       {/* 4. Main Wizard Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">

@@ -1,14 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { bookingApi } from '../../api/bookingApi';
+import { branchApi, BranchDTO } from '../../api/branchApi';
+import { employeeApi, Employee } from '../../api/employeeApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { BookingStepper } from '../../components/booking/BookingStepper';
+import { formatEthiopianTime, formatEthiopianTimeRange } from '../../utils/ethiopianTime';
 
 export const BookingReviewPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, logout } = useAuth();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isAm = language === 'am';
 
   // Load session storage data
   const branchData = sessionStorage.getItem('booking_branch');
@@ -19,9 +24,11 @@ export const BookingReviewPage: React.FC = () => {
   const dateData = sessionStorage.getItem('booking_date');
   const slotData = sessionStorage.getItem('booking_slot') || '10:30';
 
-  const branch = branchData
-    ? JSON.parse(branchData)
-    : { id: 'b61e054a-d75f-46fb-a9ec-870a426165b8', name: 'Bole Bulbula Sanctuary', subtitle: 'Addis Ababa' };
+  const [branch, setBranch] = useState<any>(() =>
+    branchData
+      ? JSON.parse(branchData)
+      : { id: 'b61e054a-d75f-46fb-a9ec-870a426165b8', name: 'Bole Bulbula Sanctuary', subtitle: 'Addis Ababa' }
+  );
   const service = serviceData
     ? JSON.parse(serviceData)
     : { id: '7a7c5f64-7ef4-4549-baec-b4d217788eb9', name: 'Bridal Hair & Haute Couture Updo', amharicName: 'የሙሽራ የፀጉር አሰራር', effectivePrice: 1200, effectiveDuration: 90, depositAmount: 300 };
@@ -31,18 +38,66 @@ export const BookingReviewPage: React.FC = () => {
   const chainOption = chainOptionData ? JSON.parse(chainOptionData) : null;
   const isMultiService = selectedServices.length > 1;
 
-  const specialist = specialistData
-    ? JSON.parse(specialistData)
-    : { id: 'any', name: 'Any Available Specialist / ማንኛውም ዝግጁ ባለሙያ', role: 'Artisan Cosmetologist', initials: 'ANY' };
+  const [specialist, setSpecialist] = useState<any>(() =>
+    specialistData
+      ? JSON.parse(specialistData)
+      : { id: 'any', name: isAm ? 'ማንኛውም ዝግጁ ባለሙያ' : 'Any Available Specialist', role: isAm ? 'ባለሙያ' : 'Artisan Cosmetologist', initials: 'ANY' }
+  );
   const selectedDate = dateData
     ? JSON.parse(dateData)
     : { dateStr: new Date().toISOString().split('T')[0], full: 'Upcoming Horizon' };
 
+  const [activeBranches, setActiveBranches] = useState<BranchDTO[]>([]);
+  const [qualifiedSpecialists, setQualifiedSpecialists] = useState<Employee[]>([]);
+
   // Timer countdown: 14:59 (899 seconds)
   const [timeLeft, setTimeLeft] = useState(899);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(() => sessionStorage.getItem('booking_notes') || '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    branchApi.listBranches().then((list) => {
+      const active = (list || []).filter((b) => b.isActive !== false);
+      setActiveBranches(active);
+      if (active.length === 1) {
+        setBranch(active[0]);
+        sessionStorage.setItem('booking_branch', JSON.stringify(active[0]));
+      }
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!branch?.id) return;
+    employeeApi.getAllEmployees({ branchId: branch.id, status: true }).then((emps) => {
+      const reqServiceIds = selectedServices.map((s) => s.id).filter(Boolean);
+      const qualified = (emps || []).filter((emp) => {
+        if (!emp.services || emp.services.length === 0 || reqServiceIds.length === 0) return true;
+        return reqServiceIds.every((sId) => emp.services!.some((es) => es.serviceId === sId));
+      });
+      setQualifiedSpecialists(qualified);
+      if (qualified.length === 1) {
+        const single = qualified[0];
+        const spObj = {
+          id: single.id,
+          name: `${single.firstName} ${single.lastName}`.trim(),
+          role: single.ritualTitle || 'Specialist',
+          initials: `${single.firstName?.[0] || ''}${single.lastName?.[0] || ''}`.toUpperCase(),
+        };
+        setSpecialist(spObj);
+        sessionStorage.setItem('booking_specialist', JSON.stringify(spObj));
+      } else if (qualified.length === 0) {
+        const anyObj = {
+          id: 'any',
+          name: isAm ? 'ማንኛውም ዝግጁ ባለሙያ' : 'Any Available Specialist',
+          role: isAm ? 'ባለሙያ' : 'Artisan Cosmetologist',
+          initials: 'ANY',
+        };
+        setSpecialist(anyObj);
+        sessionStorage.setItem('booking_specialist', JSON.stringify(anyObj));
+      }
+    }).catch(() => {});
+  }, [branch?.id]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -229,27 +284,13 @@ export const BookingReviewPage: React.FC = () => {
         </div>
       </header>
 
-      {/* 2. Step Progress Bar */}
-      <div className="bg-[#181412] text-[#FAF7F2] border-b border-[#2C2724] px-4 lg:px-12 py-3">
-        <div className="max-w-7xl mx-auto flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2 text-stone-400">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">✓</span>
-            <span className="hidden sm:inline">{t('book.step1')}</span>
-          </div>
-          <div className="flex items-center gap-2 text-stone-400">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">✓</span>
-            <span className="hidden sm:inline">{t('book.step2')}</span>
-          </div>
-          <div className="flex items-center gap-2 text-[#D4AF37] font-semibold">
-            <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#0E0B09] flex items-center justify-center text-[11px] font-bold">3</span>
-            <span>{t('book.step3')}</span>
-          </div>
-          <div className="flex items-center gap-2 text-stone-500">
-            <span className="w-5 h-5 rounded-full bg-[#2C2724] flex items-center justify-center text-[11px]">4</span>
-            <span className="hidden sm:inline">{t('book.step4')}</span>
-          </div>
-        </div>
-      </div>
+      {/* 2. Sticky Interactive Booking Stepper */}
+      <BookingStepper
+        currentStep={3}
+        onBeforeNavigate={() => {
+          sessionStorage.setItem('booking_notes', notes);
+        }}
+      />
 
       {/* 3. Main Review Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -268,22 +309,33 @@ export const BookingReviewPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Dossier 1: Designated Branch */}
-          <div className="bg-white rounded-xl p-6 border border-[#E5E2DD] shadow-sm">
-            <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#F0EDE9]">
-              <span className="text-[10px] uppercase tracking-wider text-[#775A00] font-bold">
-                {t('book.selectBranch')}
-              </span>
-              <button
-                onClick={() => navigate('/book')}
-                className="text-xs text-[#775A00] hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+          {/* Dossier 1: Designated Branch (Hidden when only 1 active branch exists) */}
+          {activeBranches.length > 1 && (
+            <div className="bg-white rounded-xl p-6 border border-[#E5E2DD] shadow-sm">
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#F0EDE9]">
+                <span className="text-[10px] uppercase tracking-wider text-[#775A00] font-bold">
+                  {t('book.selectBranch')}
+                </span>
+              </div>
+              <select
+                value={branch.id}
+                onChange={(e) => {
+                  const chosen = activeBranches.find((b) => b.id === e.target.value);
+                  if (chosen) {
+                    setBranch(chosen);
+                    sessionStorage.setItem('booking_branch', JSON.stringify(chosen));
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 rounded-lg bg-[#FAF7F2] border border-[#E5E2DD] text-sm font-serif font-bold text-[#1C1C19] focus:outline-none focus:border-[#D4AF37] cursor-pointer"
               >
-                <span className="material-symbols-outlined text-xs">edit</span> {t('branch.edit')}
-              </button>
+                {activeBranches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} — {b.addressLine || b.city || 'Addis Ababa'}
+                  </option>
+                ))}
+              </select>
             </div>
-            <h3 className="font-serif text-lg font-bold text-[#1C1C19]">{branch.name}</h3>
-            <p className="text-xs text-stone-500 mt-0.5">{branch.address || branch.addressLine || branch.city || 'Addis Ababa'}</p>
-          </div>
+          )}
 
           {/* Dossier 2: Ritual & Specialist */}
           <div className="bg-white rounded-xl p-6 border border-[#E5E2DD] shadow-sm">
@@ -291,12 +343,44 @@ export const BookingReviewPage: React.FC = () => {
               <span className="text-[10px] uppercase tracking-wider text-[#775A00] font-bold">
                 {t('book.step1')}
               </span>
-              <button
-                onClick={() => navigate('/book')}
-                className="text-xs text-[#775A00] hover:underline flex items-center gap-1 font-semibold cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-xs">edit</span> {t('branch.edit')}
-              </button>
+              {qualifiedSpecialists.length > 1 && (
+                <select
+                  value={specialist.id || 'any'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'any') {
+                      const anyObj = {
+                        id: 'any',
+                        name: isAm ? 'ማንኛውም ዝግጁ ባለሙያ' : 'Any Available Specialist',
+                        role: isAm ? 'ባለሙያ' : 'Artisan Cosmetologist',
+                        initials: 'ANY',
+                      };
+                      setSpecialist(anyObj);
+                      sessionStorage.setItem('booking_specialist', JSON.stringify(anyObj));
+                    } else {
+                      const found = qualifiedSpecialists.find((sp) => sp.id === val);
+                      if (found) {
+                        const spObj = {
+                          id: found.id,
+                          name: `${found.firstName} ${found.lastName}`.trim(),
+                          role: found.ritualTitle || 'Specialist',
+                          initials: `${found.firstName?.[0] || ''}${found.lastName?.[0] || ''}`.toUpperCase(),
+                        };
+                        setSpecialist(spObj);
+                        sessionStorage.setItem('booking_specialist', JSON.stringify(spObj));
+                      }
+                    }
+                  }}
+                  className="text-xs px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#E5E2DD] text-[#1C1C19] font-semibold focus:outline-none focus:border-[#D4AF37] cursor-pointer"
+                >
+                  <option value="any">{isAm ? 'ማንኛውም ዝግጁ ባለሙያ' : 'Any Available Specialist'}</option>
+                  {qualifiedSpecialists.map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.firstName} {sp.lastName}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {chainOption && chainOption.steps && chainOption.steps.length > 0 ? (
@@ -324,7 +408,7 @@ export const BookingReviewPage: React.FC = () => {
                         </div>
                       </div>
                       <span className="font-mono font-bold text-[#775A00] bg-white px-2 py-1 rounded border border-[#E5E2DD] text-xs">
-                        {st.startTime} – {st.endTime}
+                        {formatEthiopianTimeRange(st.startTime, st.endTime, language)}
                       </span>
                     </div>
                   ))}
@@ -395,7 +479,9 @@ export const BookingReviewPage: React.FC = () => {
                 <span className="text-stone-400 block mb-0.5">Session Window</span>
                 <p className="font-bold text-sm text-[#775A00] flex items-center gap-1">
                   <span className="material-symbols-outlined text-xs">alarm</span>
-                  {chainOption ? `${chainOption.chainStartTime} – ${chainOption.chainEndTime} (EAT)` : `${slotData} (EAT)`}
+                  {chainOption
+                    ? formatEthiopianTimeRange(chainOption.chainStartTime, chainOption.chainEndTime, language)
+                    : formatEthiopianTime(slotData, language)}
                 </p>
                 <p className="text-[11px] text-stone-500">Arrival 10 mins prior recommended</p>
               </div>

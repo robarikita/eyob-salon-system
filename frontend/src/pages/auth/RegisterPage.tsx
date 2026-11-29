@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { PasswordInput } from '../../components/ui/PasswordInput';
+import { GoogleAuthButton } from '../../components/auth/GoogleAuthButton';
 import { authApi } from '../../api/authApi';
 
 export const RegisterPage: React.FC = () => {
@@ -128,7 +130,6 @@ export const RegisterPage: React.FC = () => {
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Last Name"
-                  required
                   className="w-full bg-[#0E0B09] border border-neutral-800 rounded-lg px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
                 />
               </div>
@@ -185,9 +186,8 @@ export const RegisterPage: React.FC = () => {
               >
                 {t('auth.password')}
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
@@ -207,10 +207,34 @@ export const RegisterPage: React.FC = () => {
             </button>
           </form>
 
+          <div className="mt-4">
+            <GoogleAuthButton
+              onSuccess={() => {
+                const searchParams = new URLSearchParams(location.search);
+                const redirectParam = searchParams.get('redirect');
+                const pending = sessionStorage.getItem('pending_booking');
+                if (redirectParam) {
+                  navigate(redirectParam, { replace: true });
+                } else if (pending) {
+                  navigate('/book', { replace: true });
+                } else {
+                  navigate('/my-bookings', { replace: true });
+                }
+              }}
+              onError={(msg) => setError(msg)}
+            />
+          </div>
+
           {/* Login Link */}
           <div className="mt-6 text-center">
             <Link
-              to="/login"
+              to={
+                new URLSearchParams(location.search).get('redirect')
+                  ? `/login?redirect=${encodeURIComponent(
+                      new URLSearchParams(location.search).get('redirect')!
+                    )}`
+                  : '/login'
+              }
               className="text-xs text-neutral-400 hover:text-[#D4AF37] transition-colors"
             >
               {t('actions.haveAccount')}{' '}

@@ -4,6 +4,7 @@ import AdminLayout from '../../../components/admin/AdminLayout';
 import { employeeApi } from '../../../api/employeeApi';
 import { branchApi, BranchDTO } from '../../../api/branchApi';
 import { useLanguage } from '../../../context/LanguageContext';
+import { PasswordInput } from '../../../components/ui/PasswordInput';
 import { useAuth } from '../../../context/AuthContext';
 
 export const AddEmployeePage: React.FC = () => {
@@ -25,7 +26,6 @@ export const AddEmployeePage: React.FC = () => {
   const [hireReason, setHireReason] = useState('');
   const [createAccount, setCreateAccount] = useState(false);
   const [password, setPassword] = useState('EyobSanctuary#2025!');
-  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -309,25 +309,12 @@ export const AddEmployeePage: React.FC = () => {
                     <label className="block text-xs font-semibold text-stone-300 mb-1">
                       {isAm ? 'የይለፍ ቃል *' : 'Password *'}
                     </label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required={createAccount}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full bg-[#181412] border border-[#2C2724] rounded-lg px-3 py-2 pr-10 text-xs text-[#FAF7F2] font-mono outline-none focus:border-[#D4AF37]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#D4AF37]"
-                        title={showPassword ? 'Hide' : 'Show'}
-                      >
-                        <span className="material-symbols-outlined text-[16px]">
-                          {showPassword ? 'visibility_off' : 'visibility'}
-                        </span>
-                      </button>
-                    </div>
+                    <PasswordInput
+                      required={createAccount}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full bg-[#181412] border border-[#2C2724] rounded-lg px-3 py-2 text-xs text-[#FAF7F2] font-mono outline-none focus:border-[#D4AF37]"
+                    />
                   </div>
                 </div>
               </div>

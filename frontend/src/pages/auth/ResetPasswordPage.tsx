@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
+import { PasswordInput } from '../../components/ui/PasswordInput';
 import { authApi } from '../../api/authApi';
 
 export const ResetPasswordPage: React.FC = () => {
@@ -13,7 +14,6 @@ export const ResetPasswordPage: React.FC = () => {
   const [token, setToken] = useState(tokenFromUrl);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -131,28 +131,15 @@ export const ResetPasswordPage: React.FC = () => {
                 >
                   {t('actions.newPassword')}
                 </label>
-                <div className="relative flex items-center">
-                  <input
-                    id="new-password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="At least 6 characters"
-                    required
-                    minLength={6}
-                    className="w-full pl-4 pr-11 py-3 rounded-lg bg-[#0E0B09] border border-[#3A332C] text-[#EDE8E3] placeholder-[#5C534B] text-sm focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
-                  />
-                  <button
-                    type="button"
-                    aria-label="Toggle password visibility"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 text-[#80756B] hover:text-[#D4AF37] transition-colors p-1 flex items-center justify-center focus:outline-none"
-                  >
-                    <span className="material-symbols-outlined text-lg">
-                      {showPassword ? 'visibility_off' : 'visibility'}
-                    </span>
-                  </button>
-                </div>
+                <PasswordInput
+                  id="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="At least 6 characters"
+                  required
+                  minLength={6}
+                  className="w-full pl-4 py-3 rounded-lg bg-[#0E0B09] border border-[#3A332C] text-[#EDE8E3] placeholder-[#5C534B] text-sm focus:outline-none focus:border-[#D4AF37] focus:ring-1 focus:ring-[#D4AF37] transition-all"
+                />
               </div>
 
               {/* Field 2: Confirm Password */}
@@ -163,9 +150,8 @@ export const ResetPasswordPage: React.FC = () => {
                 >
                   {t('auth.resetPassword') === 'የይለፍ ቃል ቀይር' ? 'የይለፍ ቃል አረጋግጥ' : 'Confirm Password'}
                 </label>
-                <input
+                <PasswordInput
                   id="confirm-password"
-                  type={showPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat new password"

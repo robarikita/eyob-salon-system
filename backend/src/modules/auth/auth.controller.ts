@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AuthService } from "./auth.service";
-import { registerSchema, loginSchema, refreshSchema, forgotPasswordSchema, resetPasswordSchema } from "./auth.schema";
+import { registerSchema, loginSchema, refreshSchema, forgotPasswordSchema, resetPasswordSchema, googleAuthSchema } from "./auth.schema";
 
 export class AuthController {
   static async register(req: Request, res: Response, next: NextFunction) {
@@ -84,6 +84,27 @@ export class AuthController {
     try {
       const data = resetPasswordSchema.parse(req.body);
       const result = await AuthService.resetPassword(data);
+
+      res.status(200).json({
+        status: "success",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async googleAuth(req: Request, res: Response, next: NextFunction) {
+    try {
+      const data = googleAuthSchema.parse(req.body);
+      const result = await AuthService.googleAuth(data);
+
+      res.cookie("accessToken", result.tokens.accessToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+        maxAge: 15 * 60 * 1000,
+      });
 
       res.status(200).json({
         status: "success",

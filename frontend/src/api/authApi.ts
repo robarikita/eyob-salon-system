@@ -72,6 +72,22 @@ export const authApi = {
     return data.data;
   },
 
+  async googleAuth(payload: { credential?: string; accessToken?: string }): Promise<AuthResponse['data']> {
+    const res = await fetch(`${API_BASE}/auth/google`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.message || data.error || 'Google sign-in failed');
+    }
+    return data.data;
+  },
+
   async getMe(token?: string): Promise<AuthUserData> {
     const authToken = token || localStorage.getItem('token') || localStorage.getItem('accessToken') || localStorage.getItem('eyob_auth_token');
     const res = await fetch(`${API_BASE}/auth/me`, {
