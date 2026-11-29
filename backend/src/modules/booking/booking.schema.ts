@@ -10,7 +10,7 @@ export const availabilityQuerySchema = z.object({
 
 export const bookingItemInputSchema = z.object({
   serviceId: z.string().min(1, "Service ID is required"),
-  employeeId: z.string().uuid("Invalid employeeId UUID"),
+  employeeId: z.string().uuid("Invalid employeeId UUID").optional().nullable(),
   startTime: z.string().datetime({ message: "Invalid ISO startTime" }),
   sequenceOrder: z.number().int().min(0).optional(),
 });
@@ -19,13 +19,13 @@ export const createBookingSchema = z
   .object({
     branchId: z.string().uuid("Invalid branchId UUID"),
     serviceId: z.string().min(1, "Service ID is required").optional(),
-    employeeId: z.string().uuid("Invalid employeeId UUID").optional(),
+    employeeId: z.string().uuid("Invalid employeeId UUID").optional().nullable(),
     startTime: z.string().datetime({ message: "Invalid ISO startTime" }).optional(),
     items: z.array(bookingItemInputSchema).min(1).optional(),
     notes: z.string().max(1000).optional(),
   })
   .refine(
-    (data) => (data.items && data.items.length > 0) || (data.serviceId && data.employeeId && data.startTime),
+    (data) => (data.items && data.items.length > 0) || Boolean(data.serviceId && data.startTime),
     { message: "Either multi-service items or single service details are required." }
   );
 

@@ -97,3 +97,4 @@ export const BookingStepper: React.FC<BookingStepperProps> = ({
     </div>
   );
 };
+

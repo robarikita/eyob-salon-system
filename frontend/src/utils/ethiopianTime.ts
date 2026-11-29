@@ -79,3 +79,4 @@ export function formatEthiopianTimeRange(
 ): string {
   return `${formatEthiopianTime(start, language)} – ${formatEthiopianTime(end, language)}`;
 }
+

@@ -150,15 +150,17 @@ export const BookingReviewPage: React.FC = () => {
       const [year, month, day] = selectedDate.dateStr.split('-').map(Number);
       const startIso = new Date(Date.UTC(year, month - 1, day, h, m, 0)).toISOString();
 
+      const resolvedEmployeeId = specialist?.id && specialist.id !== 'any' ? specialist.id : undefined;
+
       let bookingPayload: any = {
-        branchId: branch.id,
+        branchId: branch?.id || activeBranches[0]?.id,
         notes: notes.trim() || undefined,
       };
 
       if (chainOption && chainOption.steps && chainOption.steps.length > 0) {
         bookingPayload.items = chainOption.steps.map((st: any, idx: number) => ({
           serviceId: st.serviceId,
-          employeeId: st.employeeId || (specialist.id !== 'any' ? specialist.id : undefined),
+          employeeId: st.employeeId || resolvedEmployeeId,
           startTime: st.startTimeISO,
           sequenceOrder: idx,
         }));
@@ -173,18 +175,18 @@ export const BookingReviewPage: React.FC = () => {
           currentAddisMinutes += duration;
           return {
             serviceId: srv.id,
-            employeeId: specialist.id !== 'any' ? specialist.id : undefined,
+            employeeId: resolvedEmployeeId,
             startTime: stepIso,
             sequenceOrder: idx,
           };
         });
         bookingPayload.items = items;
         bookingPayload.serviceId = selectedServices[0]?.id || service.id;
-        bookingPayload.employeeId = specialist.id !== 'any' ? specialist.id : undefined;
+        bookingPayload.employeeId = resolvedEmployeeId;
         bookingPayload.startTime = items[0]?.startTime || startIso;
       } else {
         bookingPayload.serviceId = service.id;
-        bookingPayload.employeeId = specialist.id !== 'any' ? specialist.id : undefined;
+        bookingPayload.employeeId = resolvedEmployeeId;
         bookingPayload.startTime = startIso;
       }
 

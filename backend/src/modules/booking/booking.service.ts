@@ -94,6 +94,75 @@ export class BookingService {
   }
 
   /**
+   * Resolve an active, qualified specialist at the branch who is scheduled to work
+   * and has no conflicting appointment during [startTime, endTimeWithBuffer].
+   */
+  private static async resolveAvailableSpecialistId(
+    branchId: string,
+    serviceId: string,
+    startTime: Date,
+    endTimeWithBuffer: Date,
+    pendingItems: Array<{ employeeId: string; startTime: Date; endTimeWithBuffer: Date }>
+  ): Promise<string> {
+    const qualified = await prisma.employeeService.findMany({
+      where: {
+        serviceId,
+        isQualified: true,
+        employee: { branchId, status: "ACTIVE", isActive: true },
+      },
+      select: { employeeId: true },
+    });
+
+    let candidateIds = qualified.map((q) => q.employeeId);
+    if (candidateIds.length === 0) {
+      const branchEmployees = await prisma.employee.findMany({
+        where: { branchId, status: "ACTIVE", isActive: true },
+        select: { id: true },
+      });
+      candidateIds = branchEmployees.map((e) => e.id);
+    }
+
+    for (const candidateId of candidateIds) {
+      const schedule = await EmployeeService.getEffectiveScheduleForDate(candidateId, startTime);
+      if (!schedule.isWorking || !schedule.startTime || !schedule.endTime) {
+        continue;
+      }
+
+      const hasPendingOverlap = pendingItems.some(
+        (p) =>
+          p.employeeId === candidateId &&
+          p.startTime < endTimeWithBuffer &&
+          p.endTimeWithBuffer > startTime
+      );
+      if (hasPendingOverlap) continue;
+
+      const conflict = await prisma.bookingItem.findFirst({
+        where: {
+          employeeId: candidateId,
+          booking: {
+            OR: [
+              { status: { in: [BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS] } },
+              { status: BookingStatus.PENDING_PAYMENT, reservationExpires: { gt: new Date() } },
+            ],
+          },
+          OR: [
+            { AND: [{ startTime: { lte: startTime } }, { endTime: { gt: startTime } }] },
+            { AND: [{ startTime: { lt: endTimeWithBuffer } }, { endTime: { gte: endTimeWithBuffer } }] },
+            { AND: [{ startTime: { gte: startTime } }, { endTime: { lte: endTimeWithBuffer } }] },
+          ],
+        },
+        select: { id: true },
+      });
+
+      if (!conflict) {
+        return candidateId;
+      }
+    }
+
+    throw new BadRequestError("No specialist is available for the selected time slot.");
+  }
+
+  /**
    * Create an appointment with concurrency advisory locking and snapshot freezing
    */
   static async createBooking(input: CreateBookingInput, currentUser: CurrentUser) {
@@ -112,7 +181,7 @@ export class BookingService {
     // 2. Normalize requested items (multi-service items or single legacy item)
     const rawItems: Array<{
       serviceId: string;
-      employeeId: string;
+      employeeId?: string | null;
       startTime: Date;
       sequenceOrder: number;
     }> = [];
@@ -123,17 +192,17 @@ export class BookingService {
         if (isNaN(start.getTime())) throw new ValidationError("Invalid start time format.");
         rawItems.push({
           serviceId: item.serviceId,
-          employeeId: item.employeeId,
+          employeeId: item.employeeId ?? input.employeeId ?? undefined,
           startTime: start,
           sequenceOrder: item.sequenceOrder !== undefined ? item.sequenceOrder : idx,
         });
       });
-    } else if (input.serviceId && input.employeeId && input.startTime) {
+    } else if (input.serviceId && input.startTime) {
       const start = new Date(input.startTime);
       if (isNaN(start.getTime())) throw new ValidationError("Invalid start time format.");
       rawItems.push({
         serviceId: input.serviceId,
-        employeeId: input.employeeId,
+        employeeId: input.employeeId ?? undefined,
         startTime: start,
         sequenceOrder: 0,
       });
@@ -176,9 +245,20 @@ export class BookingService {
       const endTime = new Date(item.startTime.getTime() + duration * 60000);
       const endTimeWithBuffer = new Date(endTime.getTime() + turnaround * 60000);
 
+      const resolvedEmployeeId =
+        item.employeeId && item.employeeId !== "any"
+          ? item.employeeId
+          : await BookingService.resolveAvailableSpecialistId(
+              branchId,
+              item.serviceId,
+              item.startTime,
+              endTimeWithBuffer,
+              preparedItems
+            );
+
       preparedItems.push({
         service,
-        employeeId: item.employeeId,
+        employeeId: resolvedEmployeeId,
         startTime: item.startTime,
         endTime,
         endTimeWithBuffer,
@@ -196,7 +276,7 @@ export class BookingService {
     const balanceDue = Math.max(0, totalAmount - depositPaid);
 
     // Pre-fetch employee names for immutable snapshotting
-    const employeeIds = Array.from(new Set(rawItems.map((i) => i.employeeId)));
+    const employeeIds = Array.from(new Set(preparedItems.map((i) => i.employeeId)));
     const employees = await prisma.employee.findMany({
       where: { id: { in: employeeIds } },
       select: { id: true, firstName: true, lastName: true },
