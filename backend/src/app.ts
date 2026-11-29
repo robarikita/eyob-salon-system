@@ -24,7 +24,10 @@ const app = express();
 // Middleware
 app.use(helmet());
 
-const allowedOrigins = new Set<string>(["http://localhost:5173"]);
+const allowedOrigins = new Set<string>([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
 if (env.CORS_ORIGIN) {
   env.CORS_ORIGIN.split(",").forEach((o) => {
     const trimmed = o.trim();
@@ -37,11 +40,28 @@ if (process.env.FRONTEND_URL) {
     if (trimmed) allowedOrigins.add(trimmed);
   });
 }
+if (process.env.VERCEL_URL) {
+  allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+}
+if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+  allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+}
+
+const isAllowedOrigin = (origin?: string): boolean => {
+  if (!origin) return true;
+  if (allowedOrigins.has(origin)) return true;
+  try {
+    const parsed = new URL(origin);
+    return parsed.protocol === "https:" && parsed.hostname.endsWith(".vercel.app");
+  } catch {
+    return false;
+  }
+};
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin)) {
+      if (isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
         callback(new Error(`Origin ${origin} not allowed by CORS`));
