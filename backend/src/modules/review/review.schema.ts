@@ -12,3 +12,4 @@ export const listReviewsQuerySchema = z.object({
   employeeId: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12),
 });
+

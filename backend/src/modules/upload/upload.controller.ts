@@ -1,5 +1,5 @@
+import crypto from "crypto";
 import { Request, Response, NextFunction } from "express";
-import { v2 as cloudinary } from "cloudinary";
 import { env } from "../../config/env";
 import { AppError, UnauthorizedError } from "../../errors/AppError";
 import { logger } from "../../utils/logger";
@@ -31,50 +31,61 @@ export class UploadController {
         return;
       }
 
-      cloudinary.config({
-        cloud_name: cloudName,
-        api_key: apiKey,
-        api_secret: apiSecret,
+      const timestamp = Math.floor(Date.now() / 1000).toString();
+      const folder = "eyob-salon/services";
+      const signature = crypto
+        .createHash("sha1")
+        .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
+        .digest("hex");
+
+      const formData = new FormData();
+      const fileBlob = new Blob([new Uint8Array(req.file.buffer)], {
+        type: req.file.mimetype || "image/jpeg",
+      });
+      formData.append("file", fileBlob, req.file.originalname || "service-image.jpg");
+      formData.append("folder", folder);
+      formData.append("api_key", apiKey);
+      formData.append("timestamp", timestamp);
+      formData.append("signature", signature);
+
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+        method: "POST",
+        headers: {
+          "User-Agent": "EyobSalonBackend/1.0",
+        },
+        body: formData,
       });
 
-      const result = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
-        const uploadStream = cloudinary.uploader.upload_stream(
+      const rawText = await response.text();
+      let parsed: any = null;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = null;
+      }
+
+      if (!response.ok || !parsed?.secure_url) {
+        logger.error(
           {
-            folder: "eyob-salon/services",
-            transformation: [
-              { width: 1000, height: 750, crop: "limit", quality: "auto", fetch_format: "auto" },
-            ],
+            status: response.status,
+            body: rawText.slice(0, 500),
+            cloudName,
+            apiKeyPrefix: apiKey.slice(0, 4),
           },
-          (error, uploadResult) => {
-            if (error || !uploadResult) {
-              const rawErr = error as any;
-              const detail =
-                rawErr?.message ||
-                rawErr?.error?.message ||
-                (rawErr ? JSON.stringify(rawErr) : "Unknown upload error");
-              const httpCode = rawErr?.http_code;
-              const status = httpCode === 400 || httpCode === 401 ? 400 : 502;
-              logger.error({ error: rawErr, httpCode }, "Cloudinary upload failed");
-              reject(new AppError(`Cloudinary upload error: ${detail}`, status));
-              return;
-            }
-            resolve({
-              secure_url: uploadResult.secure_url,
-              public_id: uploadResult.public_id,
-            });
-          }
+          "Cloudinary signed REST upload failed"
         );
-
-        uploadStream.end(req.file!.buffer);
-      });
+        const detail = parsed?.error?.message || rawText.slice(0, 150) || "Unknown upload error";
+        const errStatus = response.status === 400 || response.status === 401 ? 400 : 502;
+        throw new AppError(`Cloudinary upload failed (${response.status}): ${detail}`, errStatus);
+      }
 
       res.status(200).json({
         status: "success",
-        url: result.secure_url,
-        publicId: result.public_id,
+        url: parsed.secure_url,
+        publicId: parsed.public_id,
         data: {
-          url: result.secure_url,
-          publicId: result.public_id,
+          url: parsed.secure_url,
+          publicId: parsed.public_id,
         },
       });
     } catch (error) {

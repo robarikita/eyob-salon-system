@@ -9,3 +9,4 @@ router.get("/summary", authenticate, authorize("OWNER", "BRANCH_ADMIN"), ReviewC
 router.post("/", authenticate, authorize("CUSTOMER"), ReviewController.createReview);
 
 export default router;
+
