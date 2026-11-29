@@ -4,6 +4,7 @@ import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../common/LanguageToggle';
+import { ThemeToggle } from '../common/ThemeToggle';
 import { getInitials } from '../../utils/getInitials';
 
 interface NavbarProps {
@@ -56,7 +57,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-brand-darker/90 backdrop-blur-md border-b border-brand-gold/15">
+    <header className="sticky top-0 z-50 w-full bg-[#F4EFE6]/95 dark:bg-brand-darker/90 backdrop-blur-md border-b border-[#EAE1D1] dark:border-brand-gold/15 transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-6 lg:px-12 h-20 flex items-center justify-between">
         {/* Brand Logo */}
         <a 
@@ -88,10 +89,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
             </svg>
           </div>
           <div className="flex flex-col">
-            <span className="font-luxury text-2xl font-bold tracking-wider text-brand-gold uppercase leading-tight">
+            <span className="font-luxury text-2xl font-bold tracking-wider text-amber-800 dark:text-brand-gold uppercase leading-tight">
               Eyob Beauty
             </span>
-            <span className="text-[10px] uppercase tracking-[0.25em] text-brand-gold-light/75 font-medium -mt-0.5">
+            <span className="text-[10px] uppercase tracking-[0.25em] text-stone-500 dark:text-brand-gold-light/75 font-medium -mt-0.5">
               Salon &amp; Spa
             </span>
           </div>
@@ -109,13 +110,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
               }}
               className={`relative py-1 transition-colors duration-200 ${
                 link.active
-                  ? 'text-brand-gold font-semibold'
-                  : 'text-stone-300 hover:text-brand-gold'
+                  ? 'text-amber-800 dark:text-brand-gold font-semibold'
+                  : 'text-stone-700 dark:text-stone-300 hover:text-amber-800 dark:hover:text-brand-gold'
               }`}
             >
               {link.name}
               {link.active && (
-                <span className="absolute bottom-0 left-0 w-full h-[2px] bg-brand-gold rounded-full" />
+                <span className="absolute bottom-0 left-0 w-full h-[2px] bg-amber-800 dark:bg-brand-gold rounded-full" />
               )}
             </a>
           ))}
@@ -168,25 +169,26 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
             )}
           </div>
 
-          {/* Language Toggle */}
-          <div className="hidden sm:flex items-center">
+          {/* Language & Theme Toggles */}
+          <div className="hidden sm:flex items-center gap-2">
             <LanguageToggle />
+            <ThemeToggle />
           </div>
 
           {/* Account / Sign In */}
           {isAuthenticated ? (
             <Link
               to={profilePath}
-              className="text-stone-200 hover:text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#181412] border border-brand-gold/25 transition-colors"
+              className="text-stone-900 dark:text-stone-200 hover:text-amber-800 dark:hover:text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFFDFB] dark:bg-[#181412] border border-[#EAE1D1] dark:border-brand-gold/25 transition-colors shadow-sm"
               title={isAm ? 'መገለጫ' : 'Profile'}
             >
-              <span className="material-symbols-outlined text-[18px] text-brand-gold">account_circle</span>
-              <span className="tracking-widest font-bold text-brand-gold">{userInitials}</span>
+              <span className="material-symbols-outlined text-[18px] text-amber-800 dark:text-brand-gold">account_circle</span>
+              <span className="tracking-widest font-bold text-amber-800 dark:text-brand-gold">{userInitials}</span>
             </Link>
           ) : (
             <Link
               to="/login"
-              className="text-stone-300 hover:text-brand-gold text-xs font-medium uppercase tracking-wider flex items-center gap-1.5 px-2 py-1.5 transition-colors"
+              className="text-stone-700 dark:text-stone-300 hover:text-amber-800 dark:hover:text-brand-gold text-xs font-medium uppercase tracking-wider flex items-center gap-1.5 px-2 py-1.5 transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]">login</span>
               <span className="hidden xl:inline">{isAm ? 'ግባ' : 'Sign In'}</span>
@@ -216,7 +218,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
 
       {/* Mobile Drawer Navigation */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-brand-darker/98 border-b border-brand-gold/20 px-6 pt-3 pb-6 space-y-4 backdrop-blur-xl animate-in slide-in-from-top-4 duration-200">
+        <div className="md:hidden bg-[#F4EFE6]/98 dark:bg-brand-darker/98 border-b border-[#EAE1D1] dark:border-brand-gold/20 px-6 pt-3 pb-6 space-y-4 backdrop-blur-xl animate-in slide-in-from-top-4 duration-200">
           <nav className="flex flex-col space-y-3 pt-2">
             {navLinks.map((link) => (
               <a
@@ -228,12 +230,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
                 }}
                 className={`py-2 text-base font-medium transition-colors ${
                   link.active
-                    ? 'text-brand-gold font-semibold flex items-center justify-between'
-                    : 'text-stone-300 hover:text-brand-gold'
+                    ? 'text-amber-800 dark:text-brand-gold font-semibold flex items-center justify-between'
+                    : 'text-stone-700 dark:text-stone-300 hover:text-amber-800 dark:hover:text-brand-gold'
                 }`}
               >
                 <span>{link.name}</span>
-                {link.active && <span className="w-2 h-2 rounded-full bg-brand-gold"></span>}
+                {link.active && <span className="w-2 h-2 rounded-full bg-amber-800 dark:bg-brand-gold"></span>}
               </a>
             ))}
             {isAuthenticated && (
@@ -241,36 +243,39 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
                 <Link
                   to="/my-bookings"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 text-base font-medium text-stone-300 hover:text-brand-gold transition-colors"
+                  className="py-2 text-base font-medium text-stone-700 dark:text-stone-300 hover:text-amber-800 dark:hover:text-brand-gold transition-colors"
                 >
                   {isAm ? 'ቀጠሮዎቼ' : 'My Bookings'}
                 </Link>
                 <Link
                   to={profilePath}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="py-2 text-base font-medium text-stone-300 hover:text-brand-gold transition-colors"
+                  className="py-2 text-base font-medium text-stone-700 dark:text-stone-300 hover:text-amber-800 dark:hover:text-brand-gold transition-colors"
                 >
                   {isAm ? 'መገለጫ' : 'Profile'}
                 </Link>
               </>
             )}
           </nav>
-          <div className="pt-3 border-t border-stone-800 flex flex-col gap-3">
+          <div className="pt-3 border-t border-[#EAE1D1] dark:border-stone-800 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <LanguageToggle />
+              <div className="flex items-center gap-2">
+                <LanguageToggle />
+                <ThemeToggle />
+              </div>
               {isAuthenticated ? (
                 <Link
                   to={profilePath}
-                  className="text-stone-200 text-xs font-semibold uppercase tracking-wider flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#181412] border border-brand-gold/25"
+                  className="text-stone-900 dark:text-stone-200 text-xs font-semibold uppercase tracking-wider flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FFFDFB] dark:bg-[#181412] border border-[#EAE1D1] dark:border-brand-gold/25"
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <span className="material-symbols-outlined text-[18px] text-brand-gold">account_circle</span>
-                  <span className="tracking-widest font-bold text-brand-gold">{userInitials}</span>
+                  <span className="material-symbols-outlined text-[18px] text-amber-800 dark:text-brand-gold">account_circle</span>
+                  <span className="tracking-widest font-bold text-amber-800 dark:text-brand-gold">{userInitials}</span>
                 </Link>
               ) : (
                 <Link
                   to="/login"
-                  className="text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                  className="text-amber-800 dark:text-brand-gold text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   <span className="material-symbols-outlined text-[18px]">login</span>

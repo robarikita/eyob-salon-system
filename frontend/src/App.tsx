@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { LanguageProvider } from './context/LanguageContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { BranchFilterProvider } from './context/BranchFilterContext';
 import { ProtectedRoute } from './components/common/ProtectedRoute';
@@ -32,10 +33,9 @@ const GovernanceApprovalPage = lazy(() => import('./pages/admin/governance/Gover
 
 // Phase 6: Appointment Booking & Scheduling Pages
 const BookAppointmentPage = lazy(() => import('./pages/booking/BookAppointmentPage'));
-const SelectDateTimePage = lazy(() => import('./pages/booking/SelectDateTimePage'));
-const BookingReviewPage = lazy(() => import('./pages/booking/BookingReviewPage'));
 const BookingConfirmationPage = lazy(() => import('./pages/booking/BookingConfirmationPage'));
 const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
+const TeamMemberProfilePage = lazy(() => import('./pages/team/TeamMemberProfilePage'));
 const StaffDashboardPage = lazy(() => import('./pages/staff/StaffDashboardPage'));
 const StaffAppointmentDetailPage = lazy(() => import('./pages/staff/StaffAppointmentDetailPage'));
 const StaffAvailabilityPage = lazy(() => import('./pages/staff/StaffAvailabilityPage'));
@@ -62,14 +62,17 @@ const LuxuryPageFallback: React.FC = () => (
 
 export const App: React.FC = () => {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <Router>
-          <BranchFilterProvider>
-            <Suspense fallback={<LuxuryPageFallback />}>
-              <Routes>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <Router>
+            <BranchFilterProvider>
+              <Suspense fallback={<LuxuryPageFallback />}>
+                <Routes>
             {/* Public Client Facing Experience */}
             <Route path="/" element={<HomePage />} />
+            <Route path="/team/:id" element={<TeamMemberProfilePage />} />
+            <Route path="/specialists/:id" element={<TeamMemberProfilePage />} />
 
             {/* Authentication Portals */}
             <Route path="/login" element={<LoginPage />} />
@@ -81,8 +84,9 @@ export const App: React.FC = () => {
 
             {/* Customer Booking Funnel (Public & Authenticated) */}
             <Route path="/book" element={<BookAppointmentPage />} />
-            <Route path="/book/datetime" element={<SelectDateTimePage />} />
-            <Route path="/book/review" element={<BookingReviewPage />} />
+            <Route path="/book/datetime" element={<Navigate to="/book" replace />} />
+            <Route path="/book/schedule" element={<Navigate to="/book" replace />} />
+            <Route path="/book/review" element={<Navigate to="/book" replace />} />
             <Route path="/book/confirmation/:reference" element={<BookingConfirmationPage />} />
             <Route path="/my-bookings" element={<MyBookingsPage />} />
 
@@ -319,11 +323,12 @@ export const App: React.FC = () => {
             {/* Wildcard fallback to home */}
             <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </Suspense>
-          </BranchFilterProvider>
-      </Router>
-      </AuthProvider>
-    </LanguageProvider>
+              </Suspense>
+            </BranchFilterProvider>
+          </Router>
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 };
 

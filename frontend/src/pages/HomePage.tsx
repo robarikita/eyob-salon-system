@@ -28,7 +28,7 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-brand-dark flex flex-col font-sans selection:bg-brand-gold selection:text-brand-darker">
+    <div className="min-h-screen bg-[#F4EFE6] dark:bg-brand-dark text-stone-900 dark:text-[#FAF7F2] flex flex-col font-sans selection:bg-brand-gold selection:text-brand-darker transition-colors duration-300">
       {/* 1. Navigation Header */}
       <Navbar onBookClick={scrollToBooking} />
 

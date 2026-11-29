@@ -91,16 +91,16 @@ export const ConsultationForm: React.FC<ConsultationFormProps> = ({
   };
 
   return (
-    <section className="relative bg-brand-cream text-stone-900 py-20 px-6 lg:px-12 border-t border-[#EAE1D1]" id="book">
-      <div className="max-w-4xl mx-auto bg-gradient-to-br from-brand-cream-card to-[#F7EFE1] p-8 sm:p-12 rounded-3xl service-card-border shadow-md">
+    <section className="relative bg-brand-cream dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] py-20 px-6 lg:px-12 border-t border-[#EAE1D1] dark:border-[#2C2724] transition-colors duration-300" id="book">
+      <div className="max-w-4xl mx-auto bg-gradient-to-br from-brand-cream-card to-[#F7EFE1] dark:from-[#181412] dark:to-[#140F0D] p-8 sm:p-12 rounded-3xl border border-[#EAE1D1] dark:border-[#2C2724] shadow-md">
         <div className="text-center max-w-xl mx-auto mb-8">
-          <span className="text-xs font-bold uppercase tracking-[0.25em] text-amber-800">
+          <span className="text-xs font-bold uppercase tracking-[0.25em] text-amber-800 dark:text-[#D4AF37]">
             {isAm ? 'ፈጣን ቀጠሮ' : 'Quick Reservation'}
           </span>
-          <h2 className="text-3xl sm:text-4xl font-bold font-luxury text-stone-900 tracking-tight mt-1.5">
+          <h2 className="text-3xl sm:text-4xl font-bold font-luxury text-stone-900 dark:text-[#FAF7F2] tracking-tight mt-1.5">
             {isAm ? 'ቀጠሮዎን ያስይዙ' : 'Book Your Visit'}
           </h2>
-          <p className="text-stone-600 text-sm mt-2">
+          <p className="text-stone-600 dark:text-stone-400 text-sm mt-2">
             {isAm
               ? 'ቅርንጫፍ እና አገልግሎት በመምረጥ ቀጠሮዎን በቀጥታ ያስይዙ።'
               : 'Select your preferred branch and service to choose an available time slot.'}
@@ -109,14 +109,14 @@ export const ConsultationForm: React.FC<ConsultationFormProps> = ({
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="quick-branch" className="block text-xs font-medium text-stone-700 mb-1">
+            <label htmlFor="quick-branch" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
               {isAm ? 'ቅርንጫፍ' : 'Preferred Branch'}
             </label>
             <select
               id="quick-branch"
               value={selectedBranchId}
               onChange={(e) => setSelectedBranchId(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-sm bg-white outline-none transition-all cursor-pointer"
+              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 dark:border-[#2C2724] focus:border-amber-600 dark:focus:border-[#D4AF37] focus:ring-1 focus:ring-amber-600 dark:focus:ring-[#D4AF37] text-sm bg-white dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] outline-none transition-all cursor-pointer"
             >
               {branches.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -127,14 +127,14 @@ export const ConsultationForm: React.FC<ConsultationFormProps> = ({
           </div>
 
           <div>
-            <label htmlFor="quick-service" className="block text-xs font-medium text-stone-700 mb-1">
+            <label htmlFor="quick-service" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
               {isAm ? 'አገልግሎት' : 'Service'}
             </label>
             <select
               id="quick-service"
               value={selectedServiceId}
               onChange={(e) => setSelectedServiceId(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-sm bg-white outline-none transition-all cursor-pointer"
+              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 dark:border-[#2C2724] focus:border-amber-600 dark:focus:border-[#D4AF37] focus:ring-1 focus:ring-amber-600 dark:focus:ring-[#D4AF37] text-sm bg-white dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] outline-none transition-all cursor-pointer"
             >
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -145,7 +145,7 @@ export const ConsultationForm: React.FC<ConsultationFormProps> = ({
           </div>
 
           <div>
-            <label htmlFor="full-name" className="block text-xs font-medium text-stone-700 mb-1">
+            <label htmlFor="full-name" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
               {isAm ? 'ሙሉ ስም (አማራጭ)' : 'Full Name (Optional)'}
             </label>
             <input
@@ -155,12 +155,12 @@ export const ConsultationForm: React.FC<ConsultationFormProps> = ({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder={isAm ? 'ለምሳሌ፡ ሰላም ታደሰ' : 'e.g. Selam Tadesse'}
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-sm bg-white outline-none transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 dark:border-[#2C2724] focus:border-amber-600 dark:focus:border-[#D4AF37] focus:ring-1 focus:ring-amber-600 dark:focus:ring-[#D4AF37] text-sm bg-white dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] outline-none transition-all"
             />
           </div>
 
           <div>
-            <label htmlFor="phone-number" className="block text-xs font-medium text-stone-700 mb-1">
+            <label htmlFor="phone-number" className="block text-xs font-medium text-stone-700 dark:text-stone-300 mb-1">
               {isAm ? 'ስልክ ቁጥር (አማራጭ)' : 'Phone Number (Optional)'}
             </label>
             <input
@@ -170,7 +170,7 @@ export const ConsultationForm: React.FC<ConsultationFormProps> = ({
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="+251 9..."
-              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-amber-600 focus:ring-1 focus:ring-amber-600 text-sm bg-white outline-none transition-all"
+              className="w-full px-4 py-2.5 rounded-xl border border-stone-300 dark:border-[#2C2724] focus:border-amber-600 dark:focus:border-[#D4AF37] focus:ring-1 focus:ring-amber-600 dark:focus:ring-[#D4AF37] text-sm bg-white dark:bg-[#0E0B09] text-stone-900 dark:text-[#FAF7F2] outline-none transition-all"
             />
           </div>
 

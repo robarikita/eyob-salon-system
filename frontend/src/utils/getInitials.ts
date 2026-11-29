@@ -23,3 +23,4 @@ export function getInitials(
   }
   return parts[0][0].toUpperCase();
 }
+

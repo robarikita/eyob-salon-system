@@ -61,14 +61,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onBookClick }) => {
           {/* Left Column: Headlines & Call to Actions */}
           <div className="lg:col-span-6 space-y-6">
             <div className="space-y-1">
-              <h1 className="font-luxury text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-brand-gold leading-[1.08]">
+              <h1 className="font-luxury text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-amber-800 dark:text-brand-gold leading-[1.08]">
                 Look Beautiful,
               </h1>
-              <p className="font-luxury text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-stone-100 leading-[1.08]">
+              <p className="font-luxury text-5xl sm:text-6xl lg:text-7xl font-semibold tracking-tight text-stone-900 dark:text-stone-100 leading-[1.08]">
                 Feel Confident
               </p>
             </div>
-            <p className="text-base sm:text-lg text-stone-300 font-normal max-w-lg leading-relaxed pt-1">
+            <p className="text-base sm:text-lg text-stone-600 dark:text-stone-300 font-normal max-w-lg leading-relaxed pt-1">
               Premium beauty services, professional care. Your beauty, our priority.
             </p>
 
@@ -86,7 +86,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onBookClick }) => {
               <a
                 href="#services"
                 onClick={handleLearnMore}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-stone-200 hover:text-brand-gold transition duration-200 text-sm sm:text-base font-medium group"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full text-stone-800 dark:text-stone-200 hover:text-amber-800 dark:hover:text-brand-gold transition duration-200 text-sm sm:text-base font-medium group"
               >
                 <span className="flex items-center justify-center w-8 h-8 rounded-full border border-stone-400/40 text-stone-200 group-hover:border-brand-gold transition-colors">
                   <svg className="w-3.5 h-3.5 fill-current ml-0.5" viewBox="0 0 24 24">
