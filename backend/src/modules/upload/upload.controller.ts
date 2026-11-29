@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
 import { v2 as cloudinary } from "cloudinary";
 import { env } from "../../config/env";
-import { UnauthorizedError } from "../../errors/AppError";
+import { AppError, UnauthorizedError } from "../../errors/AppError";
+import { logger } from "../../utils/logger";
 
 export class UploadController {
   static async uploadImage(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -10,9 +11,9 @@ export class UploadController {
         throw new UnauthorizedError();
       }
 
-      const cloudName = env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME;
-      const apiKey = env.CLOUDINARY_API_KEY || process.env.CLOUDINARY_API_KEY;
-      const apiSecret = env.CLOUDINARY_API_SECRET || process.env.CLOUDINARY_API_SECRET;
+      const cloudName = (env.CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME)?.trim();
+      const apiKey = (env.CLOUDINARY_API_KEY || process.env.CLOUDINARY_API_KEY)?.trim();
+      const apiSecret = (env.CLOUDINARY_API_SECRET || process.env.CLOUDINARY_API_SECRET)?.trim();
 
       if (!cloudName || !apiKey || !apiSecret) {
         res.status(503).json({
@@ -46,7 +47,15 @@ export class UploadController {
           },
           (error, uploadResult) => {
             if (error || !uploadResult) {
-              reject(error || new Error("Cloudinary upload failed"));
+              const rawErr = error as any;
+              const detail =
+                rawErr?.message ||
+                rawErr?.error?.message ||
+                (rawErr ? JSON.stringify(rawErr) : "Unknown upload error");
+              const httpCode = rawErr?.http_code;
+              const status = httpCode === 400 || httpCode === 401 ? 400 : 502;
+              logger.error({ error: rawErr, httpCode }, "Cloudinary upload failed");
+              reject(new AppError(`Cloudinary upload error: ${detail}`, status));
               return;
             }
             resolve({

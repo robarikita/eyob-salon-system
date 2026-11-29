@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { UploadController } from "./upload.controller";
 import { authenticate, authorize } from "../../middleware/auth";
@@ -18,13 +18,28 @@ const upload = multer({
   },
 });
 
+const handleImageUploadMiddleware = (req: Request, res: Response, next: NextFunction) => {
+  upload.single("image")(req, res, (err: any) => {
+    if (!err) {
+      return next();
+    }
+    if (err instanceof (multer as any).MulterError || err?.name === "MulterError") {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        return next(new BadRequestError("Image exceeds 5MB limit."));
+      }
+      return next(new BadRequestError(err.message || "File upload error."));
+    }
+    return next(err);
+  });
+};
+
 const router = Router();
 
 router.post(
   "/image",
   authenticate,
   authorize("OWNER", "BRANCH_ADMIN"),
-  upload.single("image"),
+  handleImageUploadMiddleware,
   UploadController.uploadImage
 );
 
