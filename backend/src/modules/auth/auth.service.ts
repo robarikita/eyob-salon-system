@@ -3,6 +3,7 @@ import prisma from "../../utils/prisma";
 import { hashPassword, comparePassword } from "../../utils/password";
 import { generateTokens, verifyToken, TokenPayload } from "../../utils/jwt";
 import { ValidationError, UnauthorizedError, ConflictError } from "../../errors/AppError";
+import { logger } from "../../utils/logger";
 import { z } from "zod";
 import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "./auth.schema";
 
@@ -191,13 +192,12 @@ export class AuthService {
         },
       });
 
-      console.log(`[AUTH] Password reset requested for user ${user.id} (${user.email || user.phone}). Raw Token: ${rawToken}`);
+      logger.info({ userId: user.id }, "Password reset requested");
     }
 
-    // Always return safe neutral message without leaking account existence
+    // Always return safe neutral message without leaking account existence or reset tokens
     return {
-      message: "If an account matches that identifier, password reset instructions have been dispatched.",
-      resetToken: rawToken, // Provided for audit script and dev verification
+      message: "If an account exists with that email or phone, password reset instructions have been sent.",
     };
   }
 

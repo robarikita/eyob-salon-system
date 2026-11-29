@@ -9,22 +9,17 @@ export const ForgotPasswordPage: React.FC = () => {
   const [identifier, setIdentifier] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
-  const [generatedToken, setGeneratedToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccessMessage(null);
-    setGeneratedToken(null);
     setLoading(true);
 
     try {
       const res = await authApi.forgotPassword(identifier.trim());
       setSuccessMessage(res.message);
-      if (res.resetToken) {
-        setGeneratedToken(res.resetToken);
-      }
     } catch (err: any) {
       setError(err.message || 'Unable to process reset request. Please try again.');
     } finally {
@@ -71,19 +66,9 @@ export const ForgotPasswordPage: React.FC = () => {
               <p className="text-xs text-stone-200 leading-relaxed font-light">
                 {successMessage}
               </p>
-              {generatedToken && (
-                <div className="pt-2 border-t border-[#3A332C]">
-                  <p className="text-[10px] uppercase tracking-wider text-[#D4AF37] font-semibold mb-2">
-                    Security Reset Link Ready
-                  </p>
-                  <Link
-                    to={`/reset-password?token=${generatedToken}`}
-                    className="inline-block py-2 px-4 rounded-lg bg-[#D4AF37] text-black font-semibold text-xs hover:bg-[#C59A3F] transition-colors"
-                  >
-                    Proceed to Reset Password →
-                  </Link>
-                </div>
-              )}
+              <p className="text-[11px] text-[#D4AF37] leading-relaxed">
+                Check your email or SMS for reset instructions / የይለፍ ቃል ዳግም ማስጀመሪያ መመሪያዎችን በኢሜይልዎ ወይም በኤስኤምኤስ ይመልከቱ
+              </p>
             </div>
           )}
 

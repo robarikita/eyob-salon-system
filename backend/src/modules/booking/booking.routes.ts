@@ -2,6 +2,7 @@ import { Router } from "express";
 import { BookingController } from "./booking.controller";
 import { StaffController } from "../employee/staff.controller";
 import { authenticate, authorize, requireBranchAccess } from "../../middleware/auth";
+import { bookingRateLimiter } from "../../middleware/rateLimiter";
 
 // 1. Customer booking router
 export const customerBookingRouter = Router();
@@ -15,6 +16,7 @@ customerBookingRouter.get("/availability/multi-service", BookingController.getMu
 customerBookingRouter.post(
   "/",
   authenticate,
+  bookingRateLimiter,
   authorize("CUSTOMER", "OWNER", "BRANCH_ADMIN"),
   BookingController.createBooking
 );

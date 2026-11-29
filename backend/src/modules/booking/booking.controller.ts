@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import { BookingService } from "./booking.service";
 import {
   availabilityQuerySchema,
@@ -66,7 +67,13 @@ export class BookingController {
 
   static async getMyBookings(req: Request, res: Response, next: NextFunction) {
     try {
-      const filter = (req.query.status as string) || "ALL";
+      const statusSchema = z
+        .union([
+          z.enum(["ALL", "UPCOMING", "PAST", "CANCELLED"]),
+          z.nativeEnum(BookingStatus),
+        ])
+        .default("ALL");
+      const filter = statusSchema.parse(req.query.status ?? "ALL");
       const bookings = await BookingService.getMyBookings(req.user!, filter);
       res.status(200).json({ status: "success", data: { bookings } });
     } catch (error) {

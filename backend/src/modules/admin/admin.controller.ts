@@ -1,18 +1,47 @@
 import { Request, Response, NextFunction } from "express";
+import { z } from "zod";
+import { AuditAction } from "@prisma/client";
 import prisma from "../../utils/prisma";
 import { hashPassword } from "../../utils/password";
 import { logger } from "../../utils/logger";
 import { NotificationService } from "../notification/notification.service";
 import { UnauthorizedError, NotFoundError, ForbiddenError } from "../../errors/AppError";
 
+const auditLogsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  action: z.nativeEnum(AuditAction).optional(),
+  branchId: z.string().optional(),
+});
+
 export class AdminController {
   /**
    * GET /api/v1/admin/audit-logs
    * Protected: Requires view_audit_logs permission (OWNER passes automatically)
    */
-  static async getAuditLogs(_req: Request, res: Response, next: NextFunction) {
+  static async getAuditLogs(req: Request, res: Response, next: NextFunction) {
     try {
+      if (!req.user) throw new UnauthorizedError();
+      const query = auditLogsQuerySchema.parse(req.query);
+
+      const where: any = {};
+      if (query.action) {
+        where.action = query.action;
+      }
+
+      if (req.user.role !== "OWNER") {
+        if (!req.user.branchId) {
+          throw new ForbiddenError("Forbidden: branch context required");
+        }
+        where.user = { branchId: req.user.branchId };
+      } else if (query.branchId && query.branchId !== "all") {
+        where.user = { branchId: query.branchId };
+      }
+
+      const skip = (query.page - 1) * query.limit;
+
       const logs = await prisma.auditLog.findMany({
+        where,
         include: {
           user: {
             select: {
@@ -21,11 +50,13 @@ export class AdminController {
               lastName: true,
               email: true,
               role: true,
+              branchId: true,
             },
           },
         },
         orderBy: { createdAt: "desc" },
-        take: 100,
+        skip,
+        take: query.limit,
       });
 
       res.status(200).json({

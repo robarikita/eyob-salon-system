@@ -20,6 +20,27 @@ export class CustomerService {
       throw new ForbiddenError("Access denied: unauthorized profile query");
     }
 
+    if (caller.role === "BRANCH_ADMIN" || caller.role === "EMPLOYEE") {
+      let actorBranchId = caller.branchId;
+      if (!actorBranchId && caller.role === "EMPLOYEE") {
+        const emp = await prisma.employee.findFirst({
+          where: { userId: caller.id },
+          select: { branchId: true },
+        });
+        actorBranchId = emp?.branchId || null;
+      }
+      if (!actorBranchId) {
+        throw new ForbiddenError("Access denied: branch context missing");
+      }
+      const hasBranchBooking = await prisma.booking.findFirst({
+        where: { customerId: requestedId, branchId: actorBranchId },
+        select: { id: true },
+      });
+      if (!hasBranchBooking) {
+        throw new ForbiddenError("Access denied: customer has no bookings at your branch");
+      }
+    }
+
     return this.getProfile(requestedId);
   }
 

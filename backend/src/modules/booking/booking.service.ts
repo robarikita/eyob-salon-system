@@ -671,8 +671,18 @@ export class BookingService {
     if (!booking) {
       throw new NotFoundError("Appointment booking not found / ቀጠሮው አልተገኘም");
     }
-    if (currentUser.role === "BRANCH_ADMIN" && currentUser.branchId && booking.branchId !== currentUser.branchId) {
-      throw new ForbiddenError("Forbidden: branch access denied");
+    if (currentUser.role !== "OWNER") {
+      let actorBranchId = currentUser.branchId;
+      if (!actorBranchId && currentUser.role === "EMPLOYEE") {
+        const emp = await prisma.employee.findFirst({
+          where: { userId: currentUser.id },
+          select: { branchId: true },
+        });
+        actorBranchId = emp?.branchId || null;
+      }
+      if (!actorBranchId || booking.branchId !== actorBranchId) {
+        throw new ForbiddenError("Forbidden: branch access denied");
+      }
     }
     if (booking.status !== "CONFIRMED" && booking.status !== "PENDING_PAYMENT") {
       throw new BadRequestError(`Cannot check in appointment in status '${booking.status}' / በዚሁ ሁኔታ ውስጥ ያለ ቀጠሮ መግባት አይቻልም`);
@@ -705,8 +715,18 @@ export class BookingService {
     if (!booking) {
       throw new NotFoundError("Appointment booking not found / ቀጠሮው አልተገኘም");
     }
-    if (currentUser.role === "BRANCH_ADMIN" && currentUser.branchId && booking.branchId !== currentUser.branchId) {
-      throw new ForbiddenError("Forbidden: branch access denied");
+    if (currentUser.role !== "OWNER") {
+      let actorBranchId = currentUser.branchId;
+      if (!actorBranchId && currentUser.role === "EMPLOYEE") {
+        const emp = await prisma.employee.findFirst({
+          where: { userId: currentUser.id },
+          select: { branchId: true },
+        });
+        actorBranchId = emp?.branchId || null;
+      }
+      if (!actorBranchId || booking.branchId !== actorBranchId) {
+        throw new ForbiddenError("Forbidden: branch access denied");
+      }
     }
     if (booking.status !== "CONFIRMED" && booking.status !== "PENDING_PAYMENT") {
       throw new BadRequestError(`Cannot mark appointment in status '${booking.status}' as no-show`);

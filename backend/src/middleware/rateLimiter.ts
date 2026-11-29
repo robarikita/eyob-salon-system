@@ -53,3 +53,36 @@ export const generalAuthRateLimiter = rateLimit({
     });
   },
 });
+
+/**
+ * Booking Creation Rate Limiter:
+ * Maximum 20 booking creations per 15 minutes per IP/user to prevent slot exhaustion spam.
+ */
+export const bookingRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  statusCode: 429,
+  validate: false,
+  skip: (req: Request) => {
+    if (process.env.NODE_ENV !== "production" && !req.headers["x-test-ip"]) {
+      return true;
+    }
+    return false;
+  },
+  keyGenerator: (req: Request) => {
+    return (
+      (req.headers["x-test-ip"] as string) ||
+      (req.headers["x-forwarded-for"] as string) ||
+      req.ip ||
+      "127.0.0.1"
+    );
+  },
+  handler: (_req: Request, res: Response) => {
+    res.status(429).json({
+      status: "error",
+      message: "Too many booking attempts. Please wait a few minutes before trying again.",
+    });
+  },
+});
