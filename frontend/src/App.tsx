@@ -38,6 +38,7 @@ const DepositPaymentPage = lazy(() => import('./pages/booking/DepositPaymentPage
 const BookingConfirmationPage = lazy(() => import('./pages/booking/BookingConfirmationPage'));
 const MyBookingsPage = lazy(() => import('./pages/booking/MyBookingsPage'));
 const TeamMemberProfilePage = lazy(() => import('./pages/team/TeamMemberProfilePage'));
+const BeautyConsultationPage = lazy(() => import('./pages/consultation/BeautyConsultationPage'));
 const ReceiptVerificationPage = lazy(() => import('./pages/admin/operations/ReceiptVerificationPage'));
 const ReceptionCheckInPage = lazy(() => import('./pages/admin/operations/ReceptionCheckInPage'));
 const OwnerAnalyticsDashboard = lazy(() => import('./pages/owner/OwnerAnalyticsDashboard'));
@@ -76,6 +77,7 @@ export const App: React.FC = () => {
                 <Routes>
             {/* Public Client Facing Experience */}
             <Route path="/" element={<HomePage />} />
+            <Route path="/consultation" element={<BeautyConsultationPage />} />
             <Route path="/team/:id" element={<TeamMemberProfilePage />} />
             <Route path="/specialists/:id" element={<TeamMemberProfilePage />} />
 
@@ -99,6 +101,14 @@ export const App: React.FC = () => {
             {/* Customer Account & Preferences (Protected) */}
             <Route
               path="/account/profile"
+              element={
+                <ProtectedRoute allowedRoles={['CUSTOMER', 'OWNER', 'BRANCH_ADMIN']}>
+                  <CustomerProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/rewards"
               element={
                 <ProtectedRoute allowedRoles={['CUSTOMER', 'OWNER', 'BRANCH_ADMIN']}>
                   <CustomerProfilePage />

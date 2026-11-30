@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Lock, Calendar, Clock, CreditCard, Sparkles } from 'lucide-react';
+import { X, Lock, Calendar, Clock, CreditCard, Sparkles, Gift, ChevronDown } from 'lucide-react';
 import { bookingApi, MultiServiceChainOptionDTO } from '../../api/bookingApi';
+import { loyaltyApi } from '../../api/loyaltyApi';
 import { BranchDTO } from '../../api/branchApi';
 import { Employee } from '../../api/employeeApi';
 import { ServiceRitual } from '../../api/serviceApi';
@@ -57,6 +58,21 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [rewardsOpen, setRewardsOpen] = useState(false);
+  const [voucherInput, setVoucherInput] = useState('');
+  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; remainingBalance: number } | null>(null);
+  const [voucherStatus, setVoucherStatus] = useState<string | null>(null);
+  const [availablePoints, setAvailablePoints] = useState(0);
+  const [useLoyaltyPoints, setUseLoyaltyPoints] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !isAuthenticated) return;
+    loyaltyApi
+      .getSummary()
+      .then((res) => setAvailablePoints(res.loyaltyPoints || 0))
+      .catch(() => {});
+  }, [isOpen, isAuthenticated]);
+
   useEffect(() => {
     if (!isOpen) return;
     setTimeLeft(899);
@@ -96,7 +112,12 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
     return acc + Number(dep);
   }, 0);
 
-  const balanceDue = Math.max(0, totalTariff - depositRequired);
+  const voucherDiscount = appliedVoucher ? Math.min(totalTariff, appliedVoucher.remainingBalance) : 0;
+  const maxRedeemPts = Math.min(availablePoints, Math.floor(Math.max(0, totalTariff - voucherDiscount) / 10));
+  const pointsDiscount = useLoyaltyPoints ? maxRedeemPts * 10 : 0;
+  const discountedTotal = Math.max(0, totalTariff - voucherDiscount - pointsDiscount);
+  const adjustedDeposit = Math.min(depositRequired, discountedTotal);
+  const adjustedBalance = Math.max(0, discountedTotal - adjustedDeposit);
 
   const formatTimer = (seconds: number) => {
     const m = Math.floor(seconds / 60);
@@ -151,6 +172,8 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
       const bookingPayload: any = {
         branchId: branch?.id || activeBranches[0]?.id,
         notes: notes.trim() || undefined,
+        voucherCode: appliedVoucher?.code || undefined,
+        redeemPoints: useLoyaltyPoints && maxRedeemPts > 0 ? maxRedeemPts : undefined,
       };
 
       if (chainOption && chainOption.steps && chainOption.steps.length > 0) {
@@ -450,6 +473,82 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
           />
         </div>
 
+        {/* Collapsible Gift Voucher & VIP Loyalty Points */}
+        {isAuthenticated && (
+          <div className="bg-[#FFFDFB] dark:bg-[#181412] rounded-2xl border border-[#EAE1D1] dark:border-[#2C2724] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setRewardsOpen((p) => !p)}
+              className="w-full px-5 py-3.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-[#D4AF37] cursor-pointer"
+            >
+              <span className="flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                <span>{isAm ? 'የስጦታ ካርድ ወይም VIP ነጥብ ይጠቀሙ' : 'Apply Gift Voucher or VIP Loyalty Points'}</span>
+              </span>
+              <ChevronDown className={`w-4 h-4 transition-transform ${rewardsOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {rewardsOpen && (
+              <div className="px-5 pb-5 pt-2 border-t border-[#EAE1D1] dark:border-[#2C2724] space-y-3 text-xs">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={voucherInput}
+                    onChange={(e) => setVoucherInput(e.target.value)}
+                    placeholder="EYOB-GIFT-XXXX"
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#F4EFE6] dark:bg-[#0E0B09] border border-[#EAE1D1] dark:border-[#2C2724] font-mono text-xs uppercase"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setVoucherStatus(null);
+                      try {
+                        const v = await loyaltyApi.validateVoucher(voucherInput);
+                        setAppliedVoucher({ code: v.code, remainingBalance: Number(v.remainingBalance) });
+                        setVoucherStatus(
+                          isAm
+                            ? `ተቀባይነት አግኝቷል (${Number(v.remainingBalance).toLocaleString()} ETB)`
+                            : `Applied ${v.code} (-${Math.min(totalTariff, Number(v.remainingBalance)).toLocaleString()} ETB)`
+                        );
+                      } catch (err: any) {
+                        setAppliedVoucher(null);
+                        setVoucherStatus(err.message || 'Invalid voucher');
+                      }
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#D4AF37] text-[#0E0B09] font-bold cursor-pointer"
+                  >
+                    {isAm ? 'ተግብር' : 'Apply'}
+                  </button>
+                </div>
+                {voucherStatus && (
+                  <p className={`text-[11px] font-semibold ${appliedVoucher ? 'text-emerald-500' : 'text-red-400'}`}>
+                    {voucherStatus}
+                  </p>
+                )}
+
+                {availablePoints > 0 && (
+                  <label className="flex items-center justify-between p-3 rounded-xl bg-[#F4EFE6] dark:bg-[#0E0B09] border border-[#EAE1D1] dark:border-[#2C2724] cursor-pointer">
+                    <div>
+                      <span className="font-bold text-stone-900 dark:text-[#FAF7F2] block">
+                        {isAm ? `VIP ነጥቦችን ይጠቀሙ (${availablePoints} ነጥብ)` : `Redeem VIP Loyalty Points (${availablePoints} pts)`}
+                      </span>
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                        {isAm ? `እስከ ${(maxRedeemPts * 10).toLocaleString()} ETB ቅናሽ` : `Save ${(maxRedeemPts * 10).toLocaleString()} ETB (1 pt = 10 ETB)`}
+                      </span>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={useLoyaltyPoints}
+                      onChange={(e) => setUseLoyaltyPoints(e.target.checked)}
+                      className="w-4 h-4 accent-[#D4AF37]"
+                    />
+                  </label>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Tariff Summary */}
         <div className="bg-[#FFFDFB] dark:bg-[#181412] rounded-2xl p-5 border border-[#EAE1D1] dark:border-[#2C2724] space-y-2 text-xs">
           {isAuthenticated && customerDisplayName && (
@@ -463,19 +562,25 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
           <div className="flex items-center justify-between text-stone-600 dark:text-stone-400">
             <span>{isAm ? 'ጠቅላላ ዋጋ' : 'Total Service Tariff'}</span>
             <span className="font-bold text-stone-900 dark:text-[#FAF7F2]">
-              {totalTariff.toLocaleString()} ETB
+              {discountedTotal.toLocaleString()} ETB
             </span>
           </div>
+          {(voucherDiscount > 0 || pointsDiscount > 0) && (
+            <div className="flex items-center justify-between text-emerald-500 font-semibold">
+              <span>{isAm ? 'የስጦታ / ነጥብ ቅናሽ' : 'Voucher & VIP Discount'}</span>
+              <span>-{(voucherDiscount + pointsDiscount).toLocaleString()} ETB</span>
+            </div>
+          )}
           <div className="flex items-center justify-between text-stone-600 dark:text-stone-400">
             <span>{isAm ? 'ቅድሚያ ክፍያ (Deposit)' : 'Deposit Due Now'}</span>
             <span className="font-bold text-amber-800 dark:text-[#D4AF37]">
-              {depositRequired.toLocaleString()} ETB
+              {adjustedDeposit.toLocaleString()} ETB
             </span>
           </div>
           <div className="flex items-center justify-between pt-2 border-t border-[#EAE1D1] dark:border-[#2C2724] text-stone-600 dark:text-stone-400">
             <span>{isAm ? 'ሳሎን ሲደርሱ የሚከፈል' : 'Balance Due at Salon'}</span>
             <span className="font-semibold text-stone-900 dark:text-[#FAF7F2]">
-              {balanceDue.toLocaleString()} ETB
+              {adjustedBalance.toLocaleString()} ETB
             </span>
           </div>
         </div>

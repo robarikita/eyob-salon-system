@@ -23,6 +23,8 @@ export const createBookingSchema = z
     startTime: z.string().datetime({ message: "Invalid ISO startTime" }).optional(),
     items: z.array(bookingItemInputSchema).min(1).optional(),
     notes: z.string().max(1000).optional(),
+    voucherCode: z.string().trim().max(40).optional(),
+    redeemPoints: z.number().int().min(0).optional(),
   })
   .refine(
     (data) => (data.items && data.items.length > 0) || Boolean(data.serviceId && data.startTime),

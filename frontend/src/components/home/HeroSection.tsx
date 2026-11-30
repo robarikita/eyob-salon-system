@@ -89,6 +89,13 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onBookClick }) => {
                   <path d="M14 5l7 7m0 0l-7 7m7-7H3" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </Link>
+              <Link
+                to="/consultation"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-full border border-amber-800/30 dark:border-[#D4AF37]/40 text-amber-900 dark:text-[#D4AF37] hover:bg-[#D4AF37]/10 transition text-sm sm:text-base font-semibold"
+              >
+                <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                <span>{isAm ? 'የAI የውበት ምክር' : 'AI Bridal & Style Guide'}</span>
+              </Link>
               <a
                 href="#services"
                 onClick={handleLearnMore}

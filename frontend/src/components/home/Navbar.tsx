@@ -121,6 +121,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
               )}
             </a>
           ))}
+          <Link
+            to="/consultation"
+            className="relative py-1 text-amber-800 dark:text-brand-gold font-semibold hover:opacity-85 transition-colors flex items-center gap-1"
+          >
+            <span className="material-symbols-outlined text-[15px]">auto_awesome</span>
+            <span>{isAm ? 'የውበት ምክር' : 'AI Guide'}</span>
+          </Link>
         </nav>
 
         {/* Right Header Actions */}
@@ -240,6 +247,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onBookClick }) => {
                 {link.active && <span className="w-2 h-2 rounded-full bg-amber-800 dark:bg-brand-gold"></span>}
               </a>
             ))}
+            <Link
+              to="/consultation"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-2 text-base font-semibold text-amber-800 dark:text-brand-gold flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+              <span>{isAm ? 'የAI የውበት ምክር' : 'AI Beauty & Bridal Guide'}</span>
+            </Link>
             {isAuthenticated && (
               <>
                 <Link

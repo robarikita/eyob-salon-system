@@ -5,6 +5,7 @@ import { serviceApi, ServiceRitual } from '../../api/serviceApi';
 import { branchApi, BranchDTO } from '../../api/branchApi';
 import { employeeApi, Employee } from '../../api/employeeApi';
 import { bookingApi, MultiServiceChainOptionDTO } from '../../api/bookingApi';
+import { loyaltyApi } from '../../api/loyaltyApi';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
@@ -115,6 +116,9 @@ export const BookAppointmentPage: React.FC = () => {
     () => sessionStorage.getItem('booking_slot') || ''
   );
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [waitlistJoining, setWaitlistJoining] = useState(false);
+  const [waitlistJoined, setWaitlistJoined] = useState(false);
+  const [waitlistMsg, setWaitlistMsg] = useState<string | null>(null);
 
   // Check for restored pending draft
   useEffect(() => {
@@ -1220,14 +1224,58 @@ export const BookAppointmentPage: React.FC = () => {
                     </span>
                   </div>
                 ) : slots.length === 0 ? (
-                  <div className="p-8 text-center bg-[#FFFDFB] dark:bg-[#181412] rounded-xl border border-[#EAE1D1] dark:border-[#2C2724] text-stone-500 dark:text-stone-400 text-sm">
-                    <span className="material-symbols-outlined text-3xl text-stone-400 mb-2 block">event_busy</span>
-                    <p className="font-bold text-stone-900 dark:text-[#FAF7F2]">
-                      {isAm ? 'ክፍት ሰዓት የለም' : 'No Available Slots'}
-                    </p>
-                    <p className="text-xs mt-1">
-                      {isAm ? 'እባክዎ ሌላ ቀን ይምረጡ' : 'Please select another date above'}
-                    </p>
+                  <div className="p-8 text-center bg-[#FFFDFB] dark:bg-[#181412] rounded-xl border border-[#EAE1D1] dark:border-[#2C2724] text-stone-500 dark:text-stone-400 text-sm space-y-3">
+                    <span className="material-symbols-outlined text-3xl text-stone-400 block">event_busy</span>
+                    <div>
+                      <p className="font-bold text-stone-900 dark:text-[#FAF7F2]">
+                        {isAm ? 'ክፍት ሰዓት የለም' : 'No Available Slots'}
+                      </p>
+                      <p className="text-xs mt-1">
+                        {isAm ? 'እባክዎ ሌላ ቀን ይምረጡ ወይም ከታች ይመዝገቡ' : 'Select another date or join the Smart Waitlist below'}
+                      </p>
+                    </div>
+
+                    {isAuthenticated && selectedBranch && selectedServices.length > 0 && (
+                      <div className="pt-2">
+                        {waitlistJoined ? (
+                          <p className="text-xs font-bold text-emerald-500">
+                            {waitlistMsg || (isAm ? 'በተሳካ ሁኔታ ተመዝግበዋል! ክፍት ሰዓት ሲገኝ እናሳውቅዎታለን።' : 'Joined Waitlist! We will notify you as soon as a slot opens.')}
+                          </p>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={waitlistJoining}
+                            onClick={async () => {
+                              try {
+                                setWaitlistJoining(true);
+                                await loyaltyApi.joinWaitlist({
+                                  branchId: selectedBranch.id,
+                                  serviceId: selectedServices[0].id,
+                                  preferredEmployeeId: selectedSpecialist.id !== 'any' ? selectedSpecialist.id : null,
+                                  targetDate: selectedDate.dateStr,
+                                  preferredWindow: 'ANY',
+                                });
+                                setWaitlistJoined(true);
+                                setWaitlistMsg(
+                                  isAm
+                                    ? 'በተሳካ ሁኔታ ተመዝግበዋል! ክፍት ሰዓት ሲገኝ እናሳውቅዎታለን።'
+                                    : 'You are on the Smart Waitlist! We will notify you if a slot opens.'
+                                );
+                              } catch (err: any) {
+                                setWaitlistMsg(err.message || 'Could not join waitlist');
+                              } finally {
+                                setWaitlistJoining(false);
+                              }
+                            }}
+                            className="px-5 py-2.5 rounded-full bg-[#D4AF37] hover:bg-[#C59A3F] text-[#0E0B09] text-xs font-bold uppercase tracking-wider transition cursor-pointer disabled:opacity-60"
+                          >
+                            {waitlistJoining
+                              ? isAm ? 'በመመዝገብ ላይ...' : 'Joining Waitlist...'
+                              : isAm ? 'ክፍት ሰዓት ሲገኝ አሳውቀኝ (Waitlist)' : 'Join Smart Waitlist — Notify Me if a Slot Opens'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <>

@@ -6,6 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { LanguageToggle } from '../../components/common/LanguageToggle';
 import { ThemeToggle } from '../../components/common/ThemeToggle';
 import { Footer } from '../../components/home/Footer';
+import { LoyaltyRewardsPanel } from '../../components/customer/LoyaltyRewardsPanel';
 import { customerApi, CustomerProfileData } from '../../api/customerApi';
 
 export const CustomerProfilePage: React.FC = () => {
@@ -463,6 +464,8 @@ export const CustomerProfilePage: React.FC = () => {
             </div>
           </form>
         )}
+
+        <LoyaltyRewardsPanel />
       </main>
       <Footer />
     </div>

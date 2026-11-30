@@ -20,6 +20,8 @@ import customerRoutes from "./modules/customer/customer.routes";
 import notificationRoutes from "./modules/notification/notification.routes";
 import uploadRoutes from "./modules/upload/upload.routes";
 import reviewRoutes from "./modules/review/review.routes";
+import loyaltyRoutes from "./modules/loyalty/loyalty.routes";
+import consultationRoutes from "./modules/consultation/consultation.routes";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -103,6 +105,8 @@ app.use("/api/v1/customers", customerRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/uploads", uploadRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
+app.use("/api/v1/loyalty", loyaltyRoutes);
+app.use("/api/v1/consultation", consultationRoutes);
 
 // Error Handler
 app.use(errorHandler);

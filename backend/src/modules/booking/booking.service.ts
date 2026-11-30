@@ -11,6 +11,7 @@ import { ServiceRitualService } from "../service/service.service";
 import { EmployeeService } from "../employee/employee.service";
 import { NotificationService } from "../notification/notification.service";
 import { EmailService } from "../../services/email.service";
+import { LoyaltyService } from "../loyalty/loyalty.service";
 import { AvailabilityService } from "./availability.service";
 import {
   MultiServiceSchedulingService,
@@ -287,7 +288,6 @@ export class BookingService {
     const totalAmount = aggregateTotal;
     const depositRequired = aggregateDeposit;
     const depositPaid = depositRequired;
-    const balanceDue = Math.max(0, totalAmount - depositPaid);
 
     // 3. Concurrency Lock: Lock each distinct (employeeId, dateStr) or branch+day for "any" specialist
     const lockKeys = new Set<string>();
@@ -407,16 +407,82 @@ export class BookingService {
       // Canonical booking number: EYB-[5-6 DIGITS]
       const bookingNumber = await BookingService.generateBookingNumber(tx);
 
+      // Atomic Gift Voucher & Loyalty Points Redemption
+      let appliedVoucherCode: string | null = null;
+      let appliedVoucherDiscount = 0;
+      let appliedPointsRedeemed = 0;
+      let finalTotalAmount = totalAmount;
+
+      if (input.voucherCode && input.voucherCode.trim()) {
+        const cleanCode = input.voucherCode.trim().toUpperCase();
+        const voucher = await tx.giftVoucher.findUnique({ where: { code: cleanCode } });
+        if (!voucher || !voucher.isActive) {
+          throw new BadRequestError("Invalid or inactive gift voucher code");
+        }
+        if (voucher.expiresAt && voucher.expiresAt < new Date()) {
+          throw new BadRequestError("Gift voucher has expired");
+        }
+        const avail = Number(voucher.remainingBalance || 0);
+        if (avail <= 0) {
+          throw new BadRequestError("Gift voucher has zero remaining balance");
+        }
+        appliedVoucherDiscount = Math.min(finalTotalAmount, avail);
+        finalTotalAmount = Math.max(0, finalTotalAmount - appliedVoucherDiscount);
+        appliedVoucherCode = cleanCode;
+
+        await tx.giftVoucher.update({
+          where: { id: voucher.id },
+          data: { remainingBalance: Math.max(0, avail - appliedVoucherDiscount) },
+        });
+      }
+
+      if (input.redeemPoints && input.redeemPoints > 0) {
+        const customerRecord = await tx.user.findUnique({
+          where: { id: customerId },
+          select: { loyaltyPoints: true },
+        });
+        const availablePts = customerRecord?.loyaltyPoints ?? 0;
+        if (input.redeemPoints > availablePts) {
+          throw new BadRequestError("Insufficient loyalty points balance");
+        }
+        const maxRedeemablePts = Math.floor(finalTotalAmount / 10);
+        appliedPointsRedeemed = Math.min(input.redeemPoints, maxRedeemablePts);
+        const pointsDiscount = appliedPointsRedeemed * 10;
+        finalTotalAmount = Math.max(0, finalTotalAmount - pointsDiscount);
+
+        if (appliedPointsRedeemed > 0) {
+          await tx.user.update({
+            where: { id: customerId },
+            data: { loyaltyPoints: { decrement: appliedPointsRedeemed } },
+          });
+          await tx.loyaltyTransaction.create({
+            data: {
+              userId: customerId,
+              points: -appliedPointsRedeemed,
+              type: "REDEEMED_DISCOUNT",
+              description: `Redeemed ${appliedPointsRedeemed} VIP points (-${pointsDiscount.toLocaleString()} ETB) on #${bookingNumber}`,
+            },
+          });
+        }
+      }
+
+      const adjustedDepositRequired = Math.min(depositRequired, finalTotalAmount);
+      const adjustedDepositPaid = Math.min(depositPaid, finalTotalAmount);
+      const adjustedBalanceDue = Math.max(0, finalTotalAmount - adjustedDepositPaid);
+
       // Create Booking with all items
       const booking = await tx.booking.create({
         data: {
           bookingNumber,
           status: BookingStatus.CONFIRMED,
-          totalAmount,
-          depositAmount: depositRequired,
-          depositRequired,
-          depositPaid,
-          balanceDue,
+          totalAmount: finalTotalAmount,
+          depositAmount: adjustedDepositRequired,
+          depositRequired: adjustedDepositRequired,
+          depositPaid: adjustedDepositPaid,
+          balanceDue: adjustedBalanceDue,
+          voucherCode: appliedVoucherCode,
+          voucherDiscount: appliedVoucherDiscount,
+          loyaltyPointsRedeemed: appliedPointsRedeemed,
           paymentStatus: "PENDING",
           reservationExpires: new Date(Date.now() + 15 * 60 * 1000),
           notes,
@@ -783,6 +849,12 @@ export class BookingService {
     // 5. Dispatch Notifications
     try {
       if (targetStatus === "COMPLETED") {
+        LoyaltyService.awardPointsForCompletedBooking(
+          booking.id,
+          booking.customerId,
+          Number(booking.totalAmount || 0)
+        ).catch(() => {});
+
         await NotificationService.createNotification({
           userId: booking.customerId,
           branchId: booking.branchId,
@@ -853,6 +925,11 @@ export class BookingService {
 
     if (cancelled.customer?.email) {
       EmailService.sendBookingCancelledEmail(cancelled.customer.email, cancelled, reasonText).catch(() => {});
+    }
+
+    const firstStart = cancelled.items?.[0]?.startTime;
+    if (firstStart) {
+      LoyaltyService.notifyWaitlistForCancellation(cancelled.branchId, new Date(firstStart)).catch(() => {});
     }
 
     return cancelled;

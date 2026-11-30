@@ -80,6 +80,7 @@ model User {
   preferredLang        String    @default("EN")
   smsNotifications     Boolean   @default(true)
   emailNotifications   Boolean   @default(true)
+  loyaltyPoints        Int       @default(0)
   
   // Relations
   branchId  String?
@@ -88,6 +89,9 @@ model User {
   bookings  Booking[] @relation("CustomerBookings")
   auditLogs AuditLog[]
   notifications Notification[]
+  waitlistEntries WaitlistEntry[]
+  loyaltyTransactions LoyaltyTransaction[]
+  purchasedVouchers GiftVoucher[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -122,6 +126,7 @@ model Branch {
   governanceRequests GovernanceRequest[]
   notifications    Notification[]
   scheduleExceptions ScheduleException[]
+  waitlistEntries  WaitlistEntry[]
 
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
@@ -312,6 +317,7 @@ model Service {
   priceHistory       ServicePriceHistory[]
   employees          EmployeeService[]
   bookingItems       BookingItem[]
+  waitlistEntries    WaitlistEntry[]
 
   createdAt          DateTime              @default(now())
   updatedAt          DateTime              @updatedAt
@@ -386,6 +392,9 @@ model Booking {
   receiptVerifiedBy      String?
   receiptVerifiedAt      DateTime?
   receiptRejectionReason String?
+  voucherCode            String?
+  voucherDiscount        Decimal?      @default(0) @db.Decimal(10, 2)
+  loyaltyPointsRedeemed  Int?          @default(0)
   reservationExpires     DateTime?   // Timestamp for slot holds
   notes            String?       // Customer notes & special requests
   cancellationReason String?     // Reason for cancellation or rejection
@@ -578,5 +587,55 @@ model Notification {
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
+}
+
+model WaitlistEntry {
+  id                  String    @id @default(uuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branchId            String
+  branch              Branch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  serviceId           String
+  service             Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  preferredEmployeeId String?
+  targetDate          String    // YYYY-MM-DD
+  preferredWindow     String?   @default("ANY") // "MORNING", "AFTERNOON", "ANY"
+  status              String    @default("WAITING") // "WAITING" | "NOTIFIED" | "BOOKED" | "CANCELLED"
+  notifiedAt          DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([branchId, targetDate, status])
+  @@index([userId, status])
+}
+
+model LoyaltyTransaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId   String?
+  points      Int
+  type        String   // "EARNED_BOOKING" | "REDEEMED_DISCOUNT" | "BONUS"
+  description String
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model GiftVoucher {
+  id                String    @id @default(uuid())
+  code              String    @unique
+  title             String
+  initialAmount     Decimal   @db.Decimal(10, 2)
+  remainingBalance  Decimal   @db.Decimal(10, 2)
+  purchasedByUserId String?
+  purchasedByUser   User?     @relation(fields: [purchasedByUserId], references: [id], onDelete: SetNull)
+  recipientName     String?
+  recipientEmail    String?
+  personalMessage   String?
+  isActive          Boolean   @default(true)
+  expiresAt         DateTime?
+  createdAt         DateTime  @default(now())
+
+  @@index([code])
 }
 
