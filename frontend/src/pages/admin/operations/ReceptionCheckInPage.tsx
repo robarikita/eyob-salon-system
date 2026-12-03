@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import jsQR from 'jsqr';
 import { QrCode, Camera, CameraOff, CheckCircle2, AlertCircle, UserCheck } from 'lucide-react';
 import AdminLayout from '../../../components/admin/AdminLayout';
 import { bookingApi, BookingDTO } from '../../../api/bookingApi';
@@ -13,12 +14,21 @@ export const ReceptionCheckInPage: React.FC = () => {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraSupported, setCameraSupported] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const stopCamera = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     setCameraActive(false);
   };
@@ -46,16 +56,22 @@ export const ReceptionCheckInPage: React.FC = () => {
 
   const startCameraScanner = async () => {
     setError(null);
-    if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) {
+    if (!navigator.mediaDevices?.getUserMedia) {
       setCameraSupported(false);
-      setError('Live QR camera scanning is not supported in this browser. Use manual code entry below.');
+      setError('Camera access is not supported in this browser. Use manual code entry below.');
       return;
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment' },
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      }
+
       streamRef.current = stream;
       setCameraActive(true);
       if (videoRef.current) {
@@ -63,27 +79,54 @@ export const ReceptionCheckInPage: React.FC = () => {
         await videoRef.current.play();
       }
 
-      const Detector = (window as any).BarcodeDetector;
-      const detector = new Detector({ formats: ['qr_code'] });
+      const hasNativeDetector = 'BarcodeDetector' in window;
+      const detector = hasNativeDetector
+        ? new (window as any).BarcodeDetector({ formats: ['qr_code'] })
+        : null;
 
       const scanLoop = async () => {
-        if (!streamRef.current || !videoRef.current) return;
+        const video = videoRef.current;
+        if (!streamRef.current || !video) return;
+
         try {
-          const barcodes = await detector.detect(videoRef.current);
-          if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
-            await performCheckIn(barcodes[0].rawValue);
-            return;
+          if (video.readyState >= video.HAVE_ENOUGH_DATA && video.videoWidth > 0 && video.videoHeight > 0) {
+            if (detector) {
+              const barcodes = await detector.detect(video);
+              if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+                await performCheckIn(barcodes[0].rawValue);
+                return;
+              }
+            } else {
+              if (!canvasRef.current) {
+                canvasRef.current = document.createElement('canvas');
+              }
+              const canvas = canvasRef.current;
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              const ctx = canvas.getContext('2d', { willReadFrequently: true });
+              if (ctx) {
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const decoded = jsQR(imageData.data, imageData.width, imageData.height);
+                if (decoded?.data) {
+                  await performCheckIn(decoded.data);
+                  return;
+                }
+              }
+            }
           }
         } catch {
           // continue scanning
         }
+
         if (streamRef.current) {
-          requestAnimationFrame(scanLoop);
+          rafRef.current = requestAnimationFrame(scanLoop);
         }
       };
-      requestAnimationFrame(scanLoop);
+
+      rafRef.current = requestAnimationFrame(scanLoop);
     } catch (err: any) {
-      setError(err.message || 'Unable to access camera. Please use manual code entry.');
+      setError(err.message || 'Unable to access camera. Please check permissions or use manual code entry.');
       stopCamera();
     }
   };
@@ -133,11 +176,13 @@ export const ReceptionCheckInPage: React.FC = () => {
             )}
           </div>
 
-          {cameraActive && (
-            <div className="rounded-xl overflow-hidden border border-[#D4AF37]/40 bg-black aspect-video max-h-72 mx-auto">
-              <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
-            </div>
-          )}
+          <div
+            className={`rounded-xl overflow-hidden border border-[#D4AF37]/40 bg-black aspect-video max-h-72 mx-auto ${
+              cameraActive ? 'block' : 'hidden'
+            }`}
+          >
+            <video ref={videoRef} className="w-full h-full object-cover" muted playsInline />
+          </div>
 
           {/* Manual Booking Code Entry */}
           <form

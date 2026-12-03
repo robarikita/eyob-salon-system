@@ -70,7 +70,7 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
     loyaltyApi
       .getSummary()
       .then((res) => setAvailablePoints(res.loyaltyPoints || 0))
-      .catch(() => {});
+      .catch(() => { });
   }, [isOpen, isAuthenticated]);
 
   useEffect(() => {
@@ -443,10 +443,10 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
             <p className="font-bold text-sm text-amber-800 dark:text-[#D4AF37]">
               {chainOption
                 ? formatEthiopianTimeRange(
-                    chainOption.chainStartTime,
-                    chainOption.chainEndTime,
-                    language
-                  )
+                  chainOption.chainStartTime,
+                  chainOption.chainEndTime,
+                  language
+                )
                 : formatEthiopianTime(selectedSlot, language)}
             </p>
           </div>
@@ -615,12 +615,12 @@ export const BookingReviewModal: React.FC<BookingReviewModalProps> = ({
                   ? 'በማስኬድ ላይ...'
                   : 'Processing...'
                 : isAuthenticated
-                ? isAm
-                  ? 'ወደ ክፍያ ቀጥል'
-                  : 'Go to Payment'
-                : isAm
-                ? 'ለመክፈል ይግቡ'
-                : 'Sign In & Go to Payment'}
+                  ? isAm
+                    ? 'ወደ ክፍያ ቀጥል'
+                    : 'Go to Payment'
+                  : isAm
+                    ? 'ለመክፈል ይግቡ'
+                    : 'Sign In & Go to Payment'}
             </span>
           </button>
         </div>
